@@ -35,8 +35,8 @@ export const CUSTOM_PAGES: CustomPageConfig[] = [
     component: lazy(() => import('../pages/Page1')),
   },
   {
-    path: '/page2',
-    title: 'Page 2',
+    path: '/games',
+    title: 'Games',
     layout: 'footer-only',
     component: lazy(() => import('../pages/Page2')),
   },

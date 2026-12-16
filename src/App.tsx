@@ -125,7 +125,9 @@ function AppRoutes() {
               );
             })}
 
-            {/* Redirect legacy /page6 address to /me */}
+            {/* Redirect legacy /page2 and /page6 addresses to their new URLs */}
+            <Route path="/page2" element={<Navigate to="/games" replace />} />
+            <Route path="/hi/page2" element={<Navigate to="/games" replace />} />
             <Route path="/page6" element={<Navigate to="/me" replace />} />
             <Route path="/hi/page6" element={<Navigate to="/me" replace />} />
 
