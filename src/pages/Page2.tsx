@@ -22,7 +22,7 @@ export default function Page2() {
     if (!iframe) return;
 
     const minViewportHeight =
-      typeof window !== 'undefined' ? Math.max(window.innerHeight - 96, 620) : 760;
+      typeof window !== 'undefined' ? Math.max(window.innerHeight - 72, 560) : 760;
 
     try {
       const doc = iframe.contentDocument;
@@ -70,15 +70,28 @@ export default function Page2() {
     }
 
     window.scrollTo({ top: 0, behavior: 'auto' });
-    setIframeHeight(Math.max(window.innerHeight - 96, 620));
+    setIframeHeight(Math.max(window.innerHeight - 72, 560));
 
     const handleWindowResize = () => {
       syncIframeHeight();
     };
 
+    const handleIframeMessage = (event: MessageEvent) => {
+      if (
+        event.origin === window.location.origin &&
+        event.data &&
+        typeof event.data === 'object' &&
+        (event.data as { type?: string }).type === 'jeeba-back-to-games'
+      ) {
+        setActiveGame(null);
+      }
+    };
+
     window.addEventListener('resize', handleWindowResize);
+    window.addEventListener('message', handleIframeMessage);
     return () => {
       window.removeEventListener('resize', handleWindowResize);
+      window.removeEventListener('message', handleIframeMessage);
       disconnectObserver();
     };
   }, [activeGame, disconnectObserver, syncIframeHeight]);
@@ -171,8 +184,15 @@ export default function Page2() {
                     onClick={() => setActiveGame(game)}
                     className="group flex min-h-[76px] w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-slate-900/10 bg-white px-6 py-5 text-left transition-colors duration-150 hover:border-[#4F46E5]/60 dark:border-white/[0.08] dark:bg-[#11141F] dark:hover:border-[#8B84FF]/60"
                   >
-                    <span className="min-w-0 flex-1 break-words text-lg font-semibold text-[#0F172A] transition-colors duration-150 group-hover:text-[#4F46E5] dark:text-[#F3F4F8] dark:group-hover:text-[#8B84FF]">
-                      {game.name}
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-lg font-semibold text-[#0F172A] transition-colors duration-150 group-hover:text-[#4F46E5] dark:text-[#F3F4F8] dark:group-hover:text-[#8B84FF]">
+                        {game.name}
+                      </span>
+                      {game.description && (
+                        <span className="mt-1 block text-sm font-normal text-[#475569] dark:text-[#9AA0B4]">
+                          {game.description}
+                        </span>
+                      )}
                     </span>
                     <ChevronRight
                       className="h-5 w-5 shrink-0 text-[#64748B] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#4F46E5] dark:text-[#9AA0B4] dark:group-hover:text-[#8B84FF]"

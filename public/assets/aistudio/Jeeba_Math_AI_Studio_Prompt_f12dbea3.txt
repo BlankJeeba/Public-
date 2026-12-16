@@ -1,0 +1,104 @@
+JEEBA MATH: AI STUDIO PROMPT
+
+GOAL
+Add a second game called "Jeeba Math" to the existing Games page (blankjeeba.com/games), next to the existing "Jeeba Jeopardy L33" card. Do not change, break or restyle the Jeopardy game or any other page.
+
+HOW TO ADD IT
+- Build Jeeba Math as ONE self-contained HTML file (HTML, CSS and JavaScript inside it, no external libraries, no external images, no external sound files): public/games/jeeba-math.html
+- Add a new entry in src/data/games.ts so a second card appears on the Games page. Card name: Jeeba Math. Short description: "Type fast, defeat the monsters". It opens the game the same way the Jeopardy card does.
+- The game is public. No login, no backend. Progress is saved in the browser with localStorage (wrap it in try/catch).
+- English only. Mobile first (portrait), also works on tablet and laptop. No page scrolling during play.
+
+CONCEPT: MONSTER RUSH
+A cartoon monster walks from the right side of the screen toward the hero, Jeeba, on the left. A math question is shown above. The player TYPES THE NUMBER (no multiple choice). The monster's walking is the timer.
+- Correct answer: Jeeba attacks, the monster pops in a cartoon star-burst, coins and points appear.
+- Wrong answer: the monster laughs, the screen shakes a little, the monster takes one step closer, the streak resets, and the same question stays so the player can try again.
+- Monster reaches Jeeba: the player loses 1 heart (3 hearts total), then a new monster with a new question appears. Zero hearts = Game Over.
+- Streak: 3 correct in a row = "Combo!" and double points. 5 correct in a row = Super Attack: a big effect that clears every monster on screen.
+
+MODES
+Five modes on the home screen, each with its own 10 levels and its own saved progress:
+1. Addition
+2. Subtraction (answers never negative)
+3. Multiplication
+4. Division (whole-number answers only, no remainders, even on hard levels)
+5. Mix Master: all four together. Levels 1-3 use only + and -, levels 4-6 add x and /, levels 7-9 add two-step questions such as (12 + 8) x 2 (whole-number results only), level 10 is everything at top speed.
+
+LEVELS (every mode has 10)
+Difficulty grows with the level. Suggested number ranges (use sensible equivalents for each mode):
+- Levels 1-3 (very easy): numbers 1-10, tables up to 5
+- Levels 4-6 (medium): 2-digit numbers, tables up to 12
+- Levels 7-9 (hard): bigger 2-digit and 3-digit numbers, tables up to 20
+- Level 10 (boss): the hardest range of that mode
+
+Monster speed (the timer): the monster takes about 20 seconds to cross the screen on level 1, getting faster each level down to about 6 seconds on level 10. Levels 7-9 sometimes send two monsters at once.
+
+Monsters by level: Levels 1-2 Slime, 3-4 Robot, 5-6 Alien, 7-8 Ghost, 9 Dragon, 10 Boss (big, needs 8 correct answers to defeat). Levels 1-9: defeat 10 monsters to clear the level. All monsters are drawn in cartoon style with inline SVG/CSS, each with a cute face and a walking bounce animation.
+
+Stars: 3 hearts left = 3 stars, 2 hearts = 2 stars, 1 heart = 1 star.
+
+Unlock rule: the next level unlocks only when the previous level is cleared with at least 1 star. Level 1 of every mode is open from the start. Locked levels show a lock icon.
+
+SCREENS
+1. Home: game logo "Jeeba Math", Jeeba waving, five mode buttons, Settings button, Back to Games button.
+2. Level map: 10 level buttons in a colourful path, showing stars earned and locks.
+3. Play screen: top bar with hearts, score, streak and a Pause button. Question in large text. The number being typed is shown in a big answer box. Hero on the left, monster on the right.
+4. Level Clear: stars, score, "Next Level" and "Level Map" buttons.
+5. Game Over: final score, best score for that level, "Try Again" button and "Level Map" button.
+6. Settings: see below.
+
+SETTINGS
+- Music on/off
+- Sound effects on/off
+- Choose hero: Jeeba (cape hero) in 3 colour outfits
+- Choose monster: Auto (changes by level, default) or pick one monster type to always face
+- Weapon (see next section)
+- Weapon style (see next section)
+- Splat colour (see next section)
+- Reset progress (with a confirmation step built into the page, no browser dialogs)
+All settings are saved in localStorage.
+
+WEAPONS, STYLES AND HIT EFFECTS
+When the player types a correct answer, Jeeba defeats the monster with the chosen weapon. The attack sequence: Jeeba dashes toward the monster, swings or fires, the monster bursts in a cartoon star-burst with a splat, coins drop, and Jeeba returns to his place.
+
+Weapons (chosen in Settings, default = Sword):
+- Sword: a fast slash with a swoosh and clang sound
+- Magic Staff: a glowing orb shoots from the staff
+- Laser Gun: a bright laser beam with a zap sound
+- Boxing Gloves: a quick punch with a thump sound
+
+Weapon style (chosen in Settings, default = Fire): Fire, Ice, Golden. The style changes the colour and particle effect of the attack (flames, snowflakes, golden sparkles).
+
+Splat colour instead of blood (chosen in Settings, default = Green): no blood is ever shown. When a monster is hit, a cartoon splat and drops appear in the chosen colour. Colour options: Green, Blue, Purple, Orange, Pink.
+
+Streak attacks (apply to every weapon):
+- Normal correct answer: one simple attack
+- 3 correct in a row (Combo): a stronger double attack with extra glow
+- 5 correct in a row (Super Attack): a huge weapon wave that clears every monster on screen
+- Boss: each correct answer lands a heavy hit and the Boss is pushed back slightly
+
+CONTROLS (must work on every device)
+- Laptop: number keys type the answer, Backspace deletes, Enter submits, Esc pauses.
+- Mobile and tablet: a big on-screen number keypad (0-9, Backspace, Enter) at the bottom. The phone's own keyboard must NEVER open (use a read-only display for the answer, not a text input). Keypad buttons must be large and respond instantly.
+- The same game must work with both the keypad and a physical keyboard on any device.
+
+LOOK AND FEEL
+- Bright, colourful cartoon style, playful and interactive, as if for children (even though players are adults).
+- A different cartoon background for each pair of levels (for example jungle, space, candy land, haunted night, volcano).
+- Smooth animations: bouncing characters, attack flash, pop burst, floating coins, shaking on wrong answers, confetti on level clear.
+- Rounded fonts, thick outlines, large touch targets.
+- Add the BlankJeeba logo small on the Home screen, same as the Jeopardy game does.
+
+SOUND (generate everything with the Web Audio API, no files)
+- Correct: bright "ding". Wrong: soft "buzz". Monster pop: "pop". Combo and Super Attack: rising chime. Level clear: short happy tune. Game over: sad descending tune.
+- Light background music: a gentle looping tune made with simple oscillators, low volume.
+- Browsers block audio until the first tap, so start audio after the first user interaction.
+- Also add a small mute shortcut button on the play screen.
+
+QUALITY CHECKS
+- Questions must never repeat twice in a row and must always have a whole-number answer.
+- Pausing stops the monster. Leaving the tab pauses automatically.
+- No console errors. Works offline once loaded.
+- Do not touch any other game, page, header, footer or the logo files.
+
+When finished, tell me what files you added or changed so I can check the preview and then use Export > Push changes to GitHub.
