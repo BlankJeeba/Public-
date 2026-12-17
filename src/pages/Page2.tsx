@@ -63,7 +63,9 @@ export default function Page2() {
     }
   }, [disconnectObserver, syncIframeHeight]);
 
-  const isImmersiveGame = activeGame?.file === '/games/jeeba-typing.html';
+  const isImmersiveGame =
+    activeGame?.file === '/games/jeeba-typing.html' ||
+    activeGame?.file === '/games/jeeba-ride/index.html';
 
   useEffect(() => {
     if (!activeGame) {

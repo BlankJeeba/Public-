@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Jeeba Ride | BlankJeeba</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0a0c14; color: #f3f4f8;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  #gameCanvas { display: block; width: 100%; height: 100%; outline: none; cursor: crosshair; }
+  .hidden { display: none !important; }
+
+  /* Full-screen fade overlay for interior door transitions */
+  #fadeOverlay {
+    position: fixed; inset: 0; z-index: 40; pointer-events: none;
+    background: #060810; opacity: 0; transition: opacity 0.24s ease;
+  }
+  #fadeOverlay.active { opacity: 1; }
+
+  /* Start / Loading Screen */
+  #startScreen {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    background: rgba(10, 12, 20, 0.86);
+  }
+  .start-card {
+    width: 100%; max-width: 520px; padding: 28px; border-radius: 20px;
+    background: #111524; border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); text-align: center;
+  }
+  .brand-row { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .j-logo { width: 38px; height: 38px; }
+  h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; }
+  .subtitle { color: #9aa0b4; font-size: 15px; margin-bottom: 22px; }
+
+  #loadingBox { margin: 18px 0; }
+  .progress-track {
+    width: 100%; height: 10px; border-radius: 99px; background: #1e253b; overflow: hidden;
+  }
+  #loadingFill {
+    width: 0%; height: 100%; background: linear-gradient(90deg, #4f46e5, #8b84ff);
+    transition: width 0.2s ease;
+  }
+  #loadingText { margin-top: 10px; font-size: 13px; color: #9aa0b4; }
+
+  #startActions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 14px 0 20px; }
+  .btn {
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 12px;
+    padding: 11px 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+    background: #1b2238; color: #f3f4f8; transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: #242d49; border-color: rgba(139, 132, 255, 0.55); }
+  .btn-primary { background: #4f46e5; border-color: #6366f1; color: #fff; }
+  .btn-primary:hover { background: #4338ca; }
+  .btn-danger { background: #7f1d1d; border-color: #dc2626; color: #fef2f2; }
+  .btn-danger:hover { background: #991b1b; }
+
+  .controls-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    text-align: left; font-size: 12px; color: #cbd5e1;
+    background: #0b0e18; padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);
+  }
+  .controls-grid kbd {
+    display: inline-block; padding: 2px 6px; border-radius: 5px;
+    background: #1e253b; color: #fde047; font-family: inherit; font-weight: 700; margin-right: 4px;
+  }
+
+  /* Compact Corner HUD (leaves >90% screen clear) */
+  #hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+  #hud button, #hud .interactive { pointer-events: auto; }
+
+  .hud-top-left {
+    position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(13, 17, 29, 0.84); color: #f3f4f8; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .icon-btn:hover { border-color: #8b84ff; background: #181f36; }
+
+  .pill {
+    padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    background: rgba(13, 17, 29, 0.84); border: 1px solid rgba(255,255,255,0.12);
+    color: #f3f4f8;
+  }
+  .pill-btn { cursor: pointer; }
+  .pill-btn:hover { border-color: #8b84ff; }
+  #foundBadge { color: #fde047; }
+
+  .hud-top-center {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    padding: 6px 14px; border-radius: 10px; background: rgba(13, 17, 29, 0.82);
+    border: 1px solid rgba(255,255,255,0.1); font-size: 13px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .hud-top-center .dim { color: #64748b; font-size: 11px; }
+
+  .hud-top-right {
+    position: absolute; top: 14px; right: 14px; display: flex; gap: 8px;
+  }
+
+  .hud-bottom-left {
+    position: absolute; bottom: 16px; left: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+  }
+  .speed-card {
+    padding: 10px 14px; border-radius: 12px; background: rgba(13, 17, 29, 0.86);
+    border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: baseline; gap: 10px;
+  }
+  #speedValue { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #vehicleValue { font-size: 12px; font-weight: 700; color: #8b84ff; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  #interactPrompt {
+    padding: 8px 14px; border-radius: 10px; background: #4f46e5; color: #fff;
+    font-size: 13px; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  #toast {
+    max-width: 360px; padding: 10px 14px; border-radius: 10px;
+    background: rgba(13, 17, 29, 0.92); border: 1px solid rgba(253, 224, 71, 0.45);
+    color: #fef08a; font-size: 13px; font-weight: 600;
+  }
+
+  #minimapWrap {
+    position: absolute; bottom: 16px; right: 16px;
+    width: 156px; height: 156px; border-radius: 50%; padding: 2px;
+    background: rgba(13, 17, 29, 0.9); border: 2px solid rgba(255,255,255,0.18);
+  }
+  #minimapCanvas { display: block; width: 152px; height: 152px; border-radius: 50%; }
+
+  /* Photo Mode minimal bar */
+  #photoBar {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 30;
+    display: flex; gap: 10px; padding: 8px 12px; border-radius: 14px;
+    background: rgba(13, 17, 29, 0.88); border: 1px solid rgba(255,255,255,0.15);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 60;
+    display: flex; align-items: center; justify-content: center; padding: 18px;
+    background: rgba(6, 8, 16, 0.82);
+  }
+  .modal-card {
+    width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto;
+    background: #111524; border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .modal-header h2 { font-size: 20px; font-weight: 700; }
+
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px;
+  }
+  .setting-row select {
+    background: #1b2238; color: #f3f4f8; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px; padding: 6px 10px; font-size: 13px;
+  }
+  .setting-row input[type="range"] { width: 130px; accent-color: #6366f1; }
+  .setting-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #6366f1; }
+
+  .cl-section-title {
+    margin: 14px 0 8px; font-size: 13px; font-weight: 700; color: #9aa0b4;
+    display: flex; justify-content: space-between; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .cl-list { display: flex; flex-direction: column; gap: 6px; }
+  .cl-row {
+    display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 10px;
+    background: #0b0e18; border: 1px solid rgba(255,255,255,0.06); font-size: 13px;
+  }
+  .cl-row.done { border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.08); }
+  .cl-check { font-weight: 800; color: #64748b; }
+  .cl-row.done .cl-check { color: #34d399; }
+  .cl-main { display: flex; flex-direction: column; gap: 2px; }
+  .cl-main small { color: #9aa0b4; font-size: 12px; }
+
+  #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 61; }
+
+  /* Mobile touch pad (only visible on coarse touch screens) */
+  #touchPad { display: none; }
+  @media (pointer: coarse) {
+    #touchPad {
+      display: flex; position: fixed; bottom: 18px; right: 184px; z-index: 25; gap: 8px;
+    }
+    .t-btn {
+      width: 46px; height: 46px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(13,17,29,0.82); color: #fff; font-weight: 700; font-size: 14px;
+    }
+    #minimapWrap { width: 112px; height: 112px; }
+    #minimapCanvas { width: 108px; height: 108px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas" tabindex="0"></canvas>
+<div id="fadeOverlay"></div>
+
+<!-- Start & Loading Screen -->
+<div id="startScreen">
+  <div class="start-card">
+    <div class="brand-row">
+      <svg class="j-logo" viewBox="0 0 64 66" aria-hidden="true">
+        <g fill="none" stroke="#8b84ff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M43 10V24" />
+          <path d="M43 40V42A14 14 0 0 1 29 56H21" />
+        </g>
+      </svg>
+      <h1>Jeeba Ride</h1>
+    </div>
+    <p class="subtitle">Explore a calm, stylised New York City and discover 20 hidden places.</p>
+
+    <div id="loadingBox">
+      <div class="progress-track"><div id="loadingFill"></div></div>
+      <div id="loadingText">Building New York City...</div>
+    </div>
+
+    <div id="startActions" class="hidden">
+      <button id="btnContinue" class="btn btn-primary hidden" type="button">Continue Ride</button>
+      <button id="btnNewGame" class="btn btn-primary" type="button">Start Ride</button>
+    </div>
+
+    <div class="controls-grid">
+      <div><kbd>W A S D</kbd> Ride / Walk</div>
+      <div><kbd>Shift</kbd> Boost &nbsp; <kbd>Space</kbd> Brake</div>
+      <div><kbd>Mouse</kbd> Look (click screen)</div>
+      <div><kbd>V</kbd> Switch Vehicle (4)</div>
+      <div><kbd>C</kbd> First / Third Person</div>
+      <div><kbd>B</kbd> Bell / Horn</div>
+      <div><kbd>E</kbd> Enter / Exit Building</div>
+      <div><kbd>R</kbd> Reset to Road</div>
+      <div><kbd>H</kbd> Nearest Hint &nbsp; <kbd>L</kbd> List</div>
+      <div><kbd>M</kbd> Mini-map &nbsp; <kbd>P</kbd> Photo &nbsp; <kbd>Esc</kbd> Settings</div>
+    </div>
+  </div>
+</div>
+
+<!-- Gameplay HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top-left">
+    <button id="btnBackGames" class="icon-btn" type="button" title="Back to games" aria-label="Back to games">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m12 19-7-7 7-7" /><path d="M19 12H5" />
+      </svg>
+    </button>
+    <button id="foundBadge" class="pill pill-btn" type="button">Found 0/20</button>
+    <div id="weatherBadge" class="pill">Rainy · Day</div>
+  </div>
+
+  <div id="compassStrip" class="hud-top-center">
+    <span class="dim">NW</span><strong>N · 0°</strong><span class="dim">NE</span>
+  </div>
+
+  <div class="hud-top-right">
+    <button id="btnHudChecklist" class="pill pill-btn" type="button">Places (L)</button>
+    <button id="btnHudHelp" class="pill pill-btn" type="button">Controls</button>
+    <button id="btnHudSettings" class="pill pill-btn" type="button">Settings (Esc)</button>
+  </div>
+
+  <div class="hud-bottom-left">
+    <div id="toast" class="hidden"></div>
+    <div id="interactPrompt" class="hidden"></div>
+    <div class="speed-card">
+      <span id="speedValue">0 km/h</span>
+      <span id="vehicleValue">Cycle</span>
+    </div>
+  </div>
+
+  <div id="minimapWrap">
+    <canvas id="minimapCanvas" width="152" height="152"></canvas>
+  </div>
+</div>
+
+<!-- Mobile Touch Controls (auto-hidden on mouse desktops) -->
+<div id="touchPad">
+  <button class="t-btn" data-touch="left" type="button">◀</button>
+  <button class="t-btn" data-touch="fwd" type="button">▲</button>
+  <button class="t-btn" data-touch="back" type="button">▼</button>
+  <button class="t-btn" data-touch="right" type="button">▶</button>
+  <button class="t-btn" data-touch="act" type="button">E</button>
+  <button class="t-btn" data-touch="horn" type="button">🔔</button>
+</div>
+
+<!-- Photo Mode Bar -->
+<div id="photoBar" class="hidden">
+  <button id="btnSavePhoto" class="btn btn-primary" type="button">Save Photo (PNG)</button>
+  <button id="btnExitPhoto" class="btn" type="button">Exit Photo Mode (P)</button>
+</div>
+
+<!-- Pause & Settings Modal -->
+<div id="pauseModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Settings &amp; Pause</h2>
+      <button id="btnResume" class="btn btn-primary" type="button">Resume</button>
+    </div>
+
+    <div class="setting-row">
+      <label for="setVehicle">Vehicle (V)</label>
+      <select id="setVehicle">
+        <option value="cycle">Cycle</option>
+        <option value="bike">Bike</option>
+        <option value="motorcycle">Motorcycle</option>
+        <option value="truck">Truck</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="setWeather">Weather</label>
+      <select id="setWeather">
+        <option value="rainy">Rainy</option>
+        <option value="winter">Winter</option>
+        <option value="summer">Summer</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="setTime">Time of Day</label>
+      <select id="setTime">
+        <option value="day">Day</option>
+        <option value="night">Night</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="setCamera">Camera View (C)</label>
+      <select id="setCamera">
+        <option value="tpp">Third-person</option>
+        <option value="fpp">First-person</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="setQuality">Graphics Quality</label>
+      <select id="setQuality">
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="setMusicOn">Background Music</label>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <input id="setMusicVol" type="range" min="0" max="100" value="35" />
+        <input id="setMusicOn" type="checkbox" checked />
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <label for="setSfxOn">Sound Effects</label>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <input id="setSfxVol" type="range" min="0" max="100" value="80" />
+        <input id="setSfxOn" type="checkbox" checked />
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <label for="setAmbientOn">Rain &amp; City Ambience</label>
+      <input id="setAmbientOn" type="checkbox" checked />
+    </div>
+
+    <div class="setting-row">
+      <label for="setHintArrow">Show Floating Hint Arrow</label>
+      <input id="setHintArrow" type="checkbox" />
+    </div>
+
+    <div class="setting-row" style="border-bottom:none;padding-top:16px;">
+      <span>Save Data</span>
+      <div>
+        <button id="btnResetAsk" class="btn btn-danger" type="button">Reset Progress</button>
+        <span id="resetConfirmRow" class="hidden" style="display:inline-flex;gap:8px;">
+          <button id="btnResetConfirm" class="btn btn-danger" type="button">Confirm Reset</button>
+          <button id="btnResetCancel" class="btn" type="button">Cancel</button>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Places & Interiors Checklist Modal -->
+<div id="checklistModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Explorer Checklist</h2>
+      <button id="btnCloseChecklist" class="btn" type="button">Close (L)</button>
+    </div>
+
+    <div class="cl-section-title">
+      <span>20 Hidden Places</span>
+      <span id="clPlacesCount">0 / 20</span>
+    </div>
+    <div id="clPlacesList" class="cl-list"></div>
+
+    <div class="cl-section-title">
+      <span>10 Interiors Visited</span>
+      <span id="clInteriorsCount">0 / 10</span>
+    </div>
+    <div id="clInteriorsList" class="cl-list"></div>
+  </div>
+</div>
+
+<!-- Controls Help Modal -->
+<div id="helpModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Controls &amp; Tips</h2>
+      <button id="btnCloseHelp" class="btn" type="button">Close</button>
+    </div>
+    <div class="controls-grid" style="margin-bottom:14px;">
+      <div><kbd>W A S D</kbd> or Arrows: Ride / Walk</div>
+      <div><kbd>Shift</kbd> Speed Boost</div>
+      <div><kbd>Space</kbd> Brake</div>
+      <div><kbd>Mouse</kbd> Click canvas to look around</div>
+      <div><kbd>C</kbd> Toggle First / Third Person</div>
+      <div><kbd>V</kbd> Switch Vehicle (Cycle, Bike, Moto, Truck)</div>
+      <div><kbd>B</kbd> Cycle Bell / Vehicle Horn</div>
+      <div><kbd>E</kbd> Enter / Exit Marked Doorways</div>
+      <div><kbd>R</kbd> Reset to Nearest Road</div>
+      <div><kbd>H</kbd> Nearest Unfound Place Hint</div>
+      <div><kbd>L</kbd> Open Explorer Checklist</div>
+      <div><kbd>M</kbd> Toggle Mini-map</div>
+      <div><kbd>P</kbd> Photo Mode + Save Screenshot</div>
+      <div><kbd>Esc</kbd> Pause, Weather, Time &amp; Settings</div>
+    </div>
+    <p style="font-size:13px;color:#9aa0b4;line-height:1.5;">
+      Every vehicle, weather mode (Rainy, Winter, Summer), and Day/Night setting is unlocked from the start.
+      One hidden place sits on the 3rd-floor Rooftop Terrace inside City Mall!
+    </p>
+  </div>
+</div>
+
+<!-- All 20 Found Celebration Modal -->
+<canvas id="confettiCanvas"></canvas>
+<div id="winModal" class="modal-backdrop hidden">
+  <div class="modal-card" style="text-align:center;">
+    <h2 style="font-size:26px;color:#fde047;margin-bottom:8px;">You explored all of New York with Jeeba!</h2>
+    <p style="color:#cbd5e1;font-size:15px;margin-bottom:16px;">All 20 hidden places discovered across Manhattan, Central Park, Brooklyn Bridge &amp; City Mall.</p>
+    <p id="winVisitedText" style="color:#8b84ff;font-weight:700;margin-bottom:20px;">10/10 interiors visited</p>
+    <button id="btnWinContinue" class="btn btn-primary" type="button">Keep Exploring NYC</button>
+  </div>
+</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

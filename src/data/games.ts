@@ -29,4 +29,9 @@ export const GAMES: GameItem[] = [
     description: '100 levels, English & Hindi touch typing',
     file: '/games/jeeba-typing.html',
   },
+  {
+    name: 'Jeeba Ride',
+    description: 'Explore a stylised New York City with Jeeba',
+    file: '/games/jeeba-ride/index.html',
+  },
 ];
