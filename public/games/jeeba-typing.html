@@ -1,0 +1,4136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jeeba Typing — 100-Level Touch Typing Adventure</title>
+<style>
+/* ============================================================================
+   1. DESIGN TOKENS & GLOBAL BASE (Self-contained, zero external fonts/assets)
+   ============================================================================ */
+:root {
+  --ink: #1b1f3b;
+  --ink-soft: #43496b;
+  --cream: #fffdf7;
+  --surface: #ffffff;
+  --indigo: #4f46e5;
+  --indigo-dark: #3730a3;
+  --sun: #ffd43b;
+  --sun-deep: #f59f00;
+  --green: #2ecc71;
+  --green-dark: #1e9e54;
+  --red: #ff5964;
+  --red-dark: #c92a36;
+  --sky: #60c5ff;
+  --outline: 3px solid #1b1f3b;
+  --shadow: 0 5px 0 #1b1f3b;
+  --shadow-sm: 0 3px 0 #1b1f3b;
+  --font-ui: ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', 'Noto Sans Devanagari', 'Nirmala UI', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background: #141936;
+  -webkit-font-smoothing: antialiased;
+}
+
+#game-shell {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #57c5ff 0%, #aee7ff 62%, #72e082 62.4%, #44c25e 100%);
+}
+
+#game-shell.shake {
+  animation: screenShake 0.28s ease;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.screen.active {
+  display: flex;
+}
+
+/* ============================================================================
+   2. CARTOON BUTTONS & SHARED UI PRIMITIVES
+   ============================================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: var(--outline);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 15px;
+  padding: 10px 18px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  filter: brightness(1.03);
+}
+
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.btn-primary { background: var(--sun); }
+.btn-green { background: #4ce08a; }
+.btn-indigo { background: #635bff; color: #ffffff; }
+.btn-red { background: #ff6b6b; color: #ffffff; }
+.btn-sky { background: #74c0fc; }
+.btn-lg { font-size: 18px; padding: 13px 26px; border-radius: 18px; box-shadow: var(--shadow); }
+.btn-sm { font-size: 13px; padding: 7px 13px; border-radius: 12px; }
+
+.badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 13px;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.note-banner {
+  background: #fff3bf;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* ============================================================================
+   3. SCREEN 1: MAIN MENU
+   ============================================================================ */
+#screen-menu {
+  background:
+    radial-gradient(circle at 88% 14%, #fff3b0 0 44px, rgba(255,243,176,0.35) 45px 70px, transparent 72px),
+    linear-gradient(180deg, #54c3ff 0%, #a5e8ff 60%, #7ae582 60.5%, #47c660 100%);
+  padding: 18px 26px 22px;
+  overflow-y: auto;
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.menu-main {
+  flex: 1;
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 24px;
+  align-items: center;
+  padding: 10px 0;
+}
+
+@media (max-width: 900px) {
+  .menu-main {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+.menu-hero-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.logo-lockup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.j-emblem {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: var(--indigo);
+  border: var(--outline);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.game-logo {
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 900;
+  color: var(--sun);
+  -webkit-text-stroke: 2.5px var(--ink);
+  text-shadow: 0 5px 0 var(--ink);
+  line-height: 1;
+}
+
+.hero-subtitle {
+  background: rgba(255, 255, 255, 0.92);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 15px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.menu-stage-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 4px 0;
+}
+
+.menu-jeeba-box {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  flex-shrink: 0;
+}
+
+.menu-jeeba-box svg {
+  width: 100%;
+  height: 100%;
+  animation: floatBob 2.2s ease-in-out infinite;
+  filter: drop-shadow(0 6px 0 rgba(27,31,59,0.22));
+}
+
+.speech-tag {
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: var(--shadow-sm);
+  max-width: 270px;
+  line-height: 1.4;
+}
+
+.menu-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.world-summary-card {
+  background: rgba(255, 253, 247, 0.95);
+  border: var(--outline);
+  border-radius: 24px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+
+.world-summary-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.world-summary-title {
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.world-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.world-mini-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 7px 10px;
+  cursor: pointer;
+  background: #ffffff;
+  transition: transform 0.08s ease;
+  text-align: left;
+  font-family: inherit;
+  color: var(--ink);
+}
+
+.world-mini-item:hover {
+  transform: translateY(-2px);
+}
+
+.world-mini-name {
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.world-mini-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.world-mini-stars {
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+/* ============================================================================
+   4. SCREEN 2: 10-WORLD LEVEL MAP (All 100 Levels Unlocked)
+   ============================================================================ */
+#screen-map {
+  background: linear-gradient(180deg, #5cc6ff 0%, #c8f0ff 55%, #84e691 100%);
+  padding: 16px 22px 20px;
+}
+
+.map-body {
+  flex: 1;
+  max-width: 1200px;
+  width: 100%;
+  margin: 12px auto 0;
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 16px;
+  min-height: 0;
+}
+
+@media (max-width: 860px) {
+  .map-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+}
+
+.world-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.world-tab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: var(--outline);
+  border-radius: 16px;
+  padding: 10px 12px;
+  cursor: pointer;
+  background: rgba(255,255,255,0.92);
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform 0.08s ease;
+}
+
+.world-tab.selected {
+  transform: translateX(4px);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.world-tab-title {
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.world-tab-meta {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.world-detail-panel {
+  background: rgba(255, 253, 247, 0.96);
+  border: var(--outline);
+  border-radius: 24px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.world-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  border: var(--outline);
+  border-radius: 18px;
+  margin-bottom: 14px;
+}
+
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 12px;
+}
+
+.level-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  border: var(--outline);
+  border-radius: 18px;
+  background: #ffffff;
+  color: var(--ink);
+  padding: 13px 14px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  font-family: inherit;
+  text-align: left;
+  min-height: 118px;
+  transition: transform 0.08s ease;
+}
+
+.level-card:hover {
+  transform: translateY(-3px);
+}
+
+.level-card.boss-card {
+  background: linear-gradient(135deg, #ffd43b 0%, #ffa94d 100%);
+}
+
+.level-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.level-card-name {
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.level-card-style {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.level-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.stars-inline {
+  letter-spacing: 1px;
+  font-size: 16px;
+}
+.star-lit { color: #ffb703; text-shadow: 0 1px 0 var(--ink); }
+.star-dim { color: rgba(27,31,59,0.2); }
+
+/* ============================================================================
+   5. SCREEN 3: LEVEL INTRO
+   ============================================================================ */
+#screen-intro {
+  background: rgba(20, 25, 58, 0.78);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.intro-card {
+  width: 100%;
+  max-width: 580px;
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  padding: 24px 26px;
+  box-shadow: 0 8px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.intro-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.intro-level-num {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  border: var(--outline);
+  background: var(--sun);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 900;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+}
+
+.intro-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.meta-tile {
+  background: #f1f5ff;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 10px;
+  text-align: center;
+}
+
+.meta-tile-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.meta-tile-val {
+  font-size: 16px;
+  font-weight: 900;
+  margin-top: 2px;
+}
+
+.keys-hint-box {
+  background: #eef2ff;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+
+.keys-hint-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--indigo);
+  margin-bottom: 4px;
+}
+
+.keys-hint-text {
+  font-size: 16px;
+  font-weight: 900;
+  font-family: var(--font-mono);
+}
+
+/* ============================================================================
+   6. SCREEN 4: GAMEPLAY HUD + 60FPS CANVAS ARENA + KEYBOARD GUIDE
+   ============================================================================ */
+#screen-play {
+  background: #161b33;
+}
+
+.play-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 16px;
+  background: #fff9db;
+  border-bottom: var(--outline);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.hud-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-chip {
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hud-chip.combo-hot {
+  background: var(--sun);
+  animation: pulseBadge 0.45s ease infinite alternate;
+}
+
+.hud-progress-wrap {
+  flex: 1;
+  max-width: 240px;
+  min-width: 110px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hud-progress-label {
+  font-size: 11px;
+  font-weight: 900;
+  display: flex;
+  justify-content: space-between;
+}
+
+.hud-progress-track {
+  height: 11px;
+  background: #e9ecef;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.hud-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #4ce08a, #2ecc71);
+  transition: width 0.2s ease;
+}
+
+.heart-dead {
+  opacity: 0.22;
+  filter: grayscale(1);
+}
+
+.arena-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 220px;
+  width: 100%;
+  overflow: hidden;
+  border-bottom: var(--outline);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.focus-pill {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  background: rgba(255,255,255,0.92);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  z-index: 6;
+}
+
+/* Typing Prompt Dock */
+.typing-dock {
+  background: #ffffff;
+  border-bottom: var(--outline);
+  padding: 10px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.typing-dock-meta {
+  width: 100%;
+  max-width: 980px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.typing-prompt-box {
+  width: 100%;
+  max-width: 980px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 3px solid var(--indigo);
+  border-radius: 16px;
+  background: #f5f7ff;
+  font-family: var(--font-mono);
+  font-size: clamp(19px, 2.3vw, 27px);
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+  word-break: break-word;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.typing-prompt-box.err-flash {
+  background: #ffe3e6;
+  border-color: var(--red);
+}
+
+.char-done {
+  color: #198754;
+}
+
+.char-now {
+  background: #ffd43b;
+  color: #1b1f3b;
+  border-radius: 5px;
+  padding: 0 3px;
+  border-bottom: 3px solid #4f46e5;
+}
+
+.char-todo {
+  color: #2c3259;
+}
+
+/* Optional Visual On-Screen Keyboard Guide */
+.kb-guide-wrap {
+  background: #e9eeff;
+  padding: 8px 12px 10px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.kb-guide-wrap.hidden {
+  display: none;
+}
+
+.kb-finger-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.kb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  max-width: 820px;
+}
+
+.kb-row {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.kb-key {
+  position: relative;
+  min-width: 42px;
+  height: 36px;
+  padding: 2px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.05;
+  box-shadow: 0 2px 0 var(--ink);
+  transition: transform 0.06s ease, background 0.1s ease;
+}
+
+.kb-key.wide-shift { min-width: 80px; }
+.kb-key.wide-space { min-width: 240px; }
+.kb-key .k-sub { font-size: 12px; color: var(--indigo-dark); font-weight: 900; }
+
+.kb-key.f-lp { background: #ffe3ec; }
+.kb-key.f-lr { background: #fff0d6; }
+.kb-key.f-lm { background: #fff9c4; }
+.kb-key.f-li { background: #dcfce7; }
+.kb-key.f-ri { background: #d0f4ff; }
+.kb-key.f-rm { background: #e0e7ff; }
+.kb-key.f-rr { background: #f3e8ff; }
+.kb-key.f-rp { background: #fce7f3; }
+.kb-key.f-th { background: #f1f5f9; }
+
+.kb-key.kb-next {
+  background: #ffd43b !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 0 #4f46e5;
+  border-color: #4f46e5;
+}
+
+.kb-key.kb-shift-needed {
+  background: #74c0fc !important;
+  border-color: #1b1f3b;
+}
+
+/* ============================================================================
+   7. OVERLAYS (PAUSE / COMPLETE / GAME OVER / FINAL CELEBRATION)
+   ============================================================================ */
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: rgba(18, 23, 52, 0.78);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-overlay.open {
+  display: flex;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 470px;
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  padding: 26px 24px;
+  text-align: center;
+  box-shadow: 0 8px 0 var(--ink);
+  position: relative;
+  z-index: 2;
+}
+
+.modal-title {
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--sun);
+  -webkit-text-stroke: 2px var(--ink);
+  text-shadow: 0 3px 0 var(--ink);
+  margin-bottom: 8px;
+}
+
+.modal-title.danger { color: #ff6b6b; }
+
+.pop-stars-row {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  font-size: 46px;
+  margin: 8px 0 12px;
+  min-height: 54px;
+}
+
+.pop-star {
+  display: inline-block;
+  transform: scale(0);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pop-star.shown {
+  transform: scale(1);
+}
+
+.stats-pair {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+
+.stat-card {
+  background: #eef2ff;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 10px;
+}
+
+.stat-label { font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+.stat-num { font-size: 24px; font-weight: 900; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ============================================================================
+   8. SCREENS: SETTINGS & HOW TO PLAY
+   ============================================================================ */
+#screen-settings, #screen-howto {
+  background: linear-gradient(180deg, #b8e6ff 0%, #eaf8ff 100%);
+  padding: 16px 22px 24px;
+  overflow-y: auto;
+}
+
+.panel-scroll {
+  max-width: 820px;
+  width: 100%;
+  margin: 14px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 24px;
+}
+
+.card-box {
+  background: #ffffff;
+  border: var(--outline);
+  border-radius: 20px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-box h3 {
+  font-size: 16px;
+  font-weight: 900;
+  margin-bottom: 10px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 0;
+}
+
+.setting-row + .setting-row {
+  border-top: 2px dashed rgba(27,31,59,0.12);
+}
+
+.slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+input[type="range"] {
+  accent-color: var(--indigo);
+  width: 140px;
+  cursor: pointer;
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.choice-btn {
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: #f8fafc;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 10px 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.choice-btn.active {
+  background: var(--sun);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.confetti-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.confetti-bit {
+  position: absolute;
+  top: -16px;
+  width: 11px;
+  height: 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  animation: confettiDrop linear forwards;
+}
+
+@keyframes floatBob {
+  0%, 100% { transform: translateY(0px) rotate(-1deg); }
+  50% { transform: translateY(-8px) rotate(1.5deg); }
+}
+
+@keyframes pulseBadge {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.07); }
+}
+
+@keyframes screenShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes confettiDrop {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(540deg); opacity: 0.85; }
+}
+</style>
+</head>
+<body>
+<div id="game-shell">
+
+  <!-- ========================================================================
+       SCREEN 1: MAIN MENU
+       ======================================================================== -->
+  <section id="screen-menu" class="screen active" aria-label="Jeeba Typing Main Menu">
+    <div class="top-bar">
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button type="button" class="btn btn-sm" id="btn-back-games">← Back to Games</button>
+        <span class="badge-pill" id="menu-lang-badge">🌐 English</span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <span class="badge-pill" id="menu-total-stars">⭐ 0 / 300</span>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-menu-settings">⚙ Settings</button>
+      </div>
+    </div>
+
+    <div class="menu-main">
+      <div class="menu-hero-panel">
+        <div class="logo-lockup">
+          <div class="j-emblem" aria-hidden="true">
+            <svg viewBox="0 0 64 66" width="34" height="34">
+              <g fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M43 10V24"/>
+                <path d="M43 40V42A14 14 0 0 1 29 56H21"/>
+              </g>
+            </svg>
+          </div>
+          <div>
+            <h1 class="game-logo">Jeeba Typing</h1>
+            <div style="margin-top:6px;">
+              <span class="hero-subtitle">100 Levels · 10 Worlds · English & Hindi Touch Typing</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-stage-row">
+          <div class="menu-jeeba-box" id="menu-jeeba-svg"></div>
+          <div class="speech-tag">
+            Ready to master the keyboard? Pick any of the 100 levels and type like a pro!
+          </div>
+        </div>
+
+        <div id="menu-hindi-note" class="note-banner" style="display:none;max-width:460px;">
+          <span>💡 Hindi mode active: please match your computer's keyboard setting to <strong id="menu-hindi-layout-name">Inscript</strong>.</span>
+        </div>
+
+        <div class="menu-cta-row">
+          <button type="button" class="btn btn-lg btn-green" id="btn-play-map">▶ Play (100 Levels)</button>
+          <button type="button" class="btn btn-lg btn-sky" id="btn-menu-howto">? How to Play</button>
+        </div>
+      </div>
+
+      <div class="world-summary-card">
+        <div class="world-summary-header">
+          <span class="world-summary-title">10 Worlds Progress</span>
+          <span style="font-size:12px;font-weight:800;color:var(--ink-soft);">All levels unlocked</span>
+        </div>
+        <div class="world-mini-grid" id="menu-world-summary"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       SCREEN 2: LEVEL MAP
+       ======================================================================== -->
+  <section id="screen-map" class="screen" aria-label="100-Level Map">
+    <div class="top-bar">
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button type="button" class="btn btn-sm" id="btn-map-menu">← Main Menu</button>
+        <span class="badge-pill" id="map-lang-badge">🌐 English</span>
+      </div>
+      <div style="font-size:20px;font-weight:900;color:#ffffff;-webkit-text-stroke:1.4px var(--ink);text-shadow:0 2px 0 var(--ink);">
+        Select World & Level
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <span class="badge-pill" id="map-total-stars">⭐ 0 / 300</span>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-map-settings">⚙ Settings</button>
+      </div>
+    </div>
+
+    <div class="map-body">
+      <div class="world-rail" id="world-rail"></div>
+      <div class="world-detail-panel" id="world-detail-panel"></div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       SCREEN 3: LEVEL INTRO
+       ======================================================================== -->
+  <section id="screen-intro" class="screen" aria-label="Level Briefing">
+    <div class="intro-card">
+      <div class="intro-header">
+        <div class="intro-level-num" id="intro-num">1</div>
+        <div style="flex:1;">
+          <div style="font-size:12px;font-weight:900;color:var(--indigo);" id="intro-world-label">World 1 · Home Row Garden</div>
+          <h2 style="font-size:24px;font-weight:900;line-height:1.15;" id="intro-name">Seed Time</h2>
+        </div>
+        <button type="button" class="btn btn-sm" id="btn-intro-back">← Map</button>
+      </div>
+
+      <div class="intro-meta-grid">
+        <div class="meta-tile">
+          <div class="meta-tile-label">Game Style</div>
+          <div class="meta-tile-val" id="intro-style">Letter Garden</div>
+        </div>
+        <div class="meta-tile">
+          <div class="meta-tile-label">Target Speed</div>
+          <div class="meta-tile-val" id="intro-wpm">8 WPM</div>
+        </div>
+        <div class="meta-tile">
+          <div class="meta-tile-label">Items</div>
+          <div class="meta-tile-val" id="intro-count">16</div>
+        </div>
+      </div>
+
+      <div class="keys-hint-box">
+        <div class="keys-hint-title">Today's Keys & Skill Focus</div>
+        <div class="keys-hint-text" id="intro-keys">F  J  (Index fingers on home bumps)</div>
+      </div>
+
+      <div id="intro-hindi-note" class="note-banner" style="display:none;">
+        <span>⌨️ Reminder: Switch your laptop keyboard to Hindi (<strong id="intro-hindi-layout">Inscript</strong>) so keys match!</span>
+      </div>
+
+      <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:4px;">
+        <button type="button" class="btn btn-lg btn-green" style="width:100%;" id="btn-start-level">▶ Start Level (or press Enter)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       SCREEN 4: GAMEPLAY
+       ======================================================================== -->
+  <section id="screen-play" class="screen" aria-label="Gameplay">
+    <div class="play-hud">
+      <div class="hud-cluster">
+        <div class="hud-chip" id="hud-hearts" aria-label="Health">❤️❤️❤️</div>
+        <div class="hud-chip" id="hud-level">L1</div>
+      </div>
+
+      <div class="hud-progress-wrap">
+        <div class="hud-progress-label">
+          <span id="hud-progress-text">0 / 16</span>
+          <span id="hud-target-wpm">Goal: 8 WPM</span>
+        </div>
+        <div class="hud-progress-track">
+          <div class="hud-progress-fill" id="hud-progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-cluster">
+        <div class="hud-chip" id="hud-wpm">0 WPM</div>
+        <div class="hud-chip" id="hud-acc">100%</div>
+        <div class="hud-chip" id="hud-combo">×1</div>
+        <button type="button" class="btn btn-sm" id="btn-mute-quick" title="Mute / Unmute">🔊</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-pause" title="Pause (Esc)">⏸ Esc</button>
+      </div>
+    </div>
+
+    <div class="arena-stage" id="arena-stage">
+      <canvas id="game-canvas"></canvas>
+      <button type="button" class="focus-pill" id="focus-pill">⌨️ Keyboard Ready</button>
+    </div>
+
+    <div class="typing-dock">
+      <div class="typing-dock-meta">
+        <span id="dock-skill-hint">Focus: Home Row</span>
+        <span id="dock-finger-hint">Use: Left Index</span>
+      </div>
+      <div class="typing-prompt-box" id="typing-prompt-box" aria-live="polite"></div>
+    </div>
+
+    <div class="kb-guide-wrap" id="kb-guide-wrap">
+      <div class="kb-rows" id="kb-rows"></div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div class="modal-overlay" id="overlay-pause">
+      <div class="modal-card">
+        <h2 class="modal-title">Paused</h2>
+        <p style="font-weight:800;color:var(--ink-soft);margin-bottom:16px;" id="pause-subtitle">Take a breather!</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-lg btn-green" id="btn-resume">▶ Resume</button>
+          <button type="button" class="btn btn-primary" id="btn-pause-restart">↻ Restart Level</button>
+          <button type="button" class="btn btn-sky" id="btn-pause-settings">⚙ Settings</button>
+          <button type="button" class="btn" id="btn-pause-map">🗺 Back to Map</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete Overlay -->
+    <div class="modal-overlay" id="overlay-complete">
+      <div class="confetti-layer" id="complete-confetti"></div>
+      <div class="modal-card">
+        <h2 class="modal-title" id="complete-heading">Level Complete!</h2>
+        <div class="pop-stars-row" id="complete-stars"></div>
+        <div class="stats-pair">
+          <div class="stat-card">
+            <div class="stat-label">Speed</div>
+            <div class="stat-num" id="complete-wpm">0 WPM</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Accuracy</div>
+            <div class="stat-num" id="complete-acc">100%</div>
+          </div>
+        </div>
+        <p style="font-size:13px;font-weight:800;color:var(--ink-soft);margin-bottom:14px;" id="complete-star-note"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-lg btn-green" id="btn-next-level">Next Level →</button>
+          <button type="button" class="btn btn-primary" id="btn-complete-retry">↻ Retry</button>
+          <button type="button" class="btn" id="btn-complete-map">🗺 Back to Map</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div class="modal-overlay" id="overlay-gameover">
+      <div class="modal-card">
+        <h2 class="modal-title danger">Game Over</h2>
+        <p style="font-weight:800;color:var(--ink-soft);margin-bottom:8px;">Out of hearts! Shake it off and try again.</p>
+        <div class="stats-pair">
+          <div class="stat-card">
+            <div class="stat-label">Speed</div>
+            <div class="stat-num" id="over-wpm">0 WPM</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Accuracy</div>
+            <div class="stat-num" id="over-acc">0%</div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-lg btn-green" id="btn-over-retry">↻ Retry Level</button>
+          <button type="button" class="btn" id="btn-over-map">🗺 Back to Map</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level 100 Final Celebration -->
+    <div class="modal-overlay" id="overlay-final">
+      <div class="confetti-layer" id="final-confetti"></div>
+      <div class="modal-card" style="max-width:520px;">
+        <h2 class="modal-title" style="font-size:36px;">You are a Typing Master!</h2>
+        <div style="width:110px;height:110px;margin:8px auto;" id="final-jeeba-svg"></div>
+        <p style="font-size:15px;font-weight:800;color:var(--ink-soft);margin-bottom:12px;">
+          You defeated the Final Boss and conquered Level 100!
+        </p>
+        <div class="stats-pair">
+          <div class="stat-card">
+            <div class="stat-label">Final Speed</div>
+            <div class="stat-num" id="final-wpm">0 WPM</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Final Accuracy</div>
+            <div class="stat-num" id="final-acc">100%</div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-lg btn-primary" id="btn-final-map">🗺 Back to World Map</button>
+          <button type="button" class="btn" id="btn-final-menu">🏠 Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       SCREEN 5: SETTINGS
+       ======================================================================== -->
+  <section id="screen-settings" class="screen" aria-label="Settings">
+    <div class="top-bar">
+      <button type="button" class="btn btn-sm" id="btn-settings-back">← Back</button>
+      <div style="font-size:22px;font-weight:900;">Settings</div>
+      <div style="width:82px;"></div>
+    </div>
+
+    <div class="panel-scroll">
+      <div class="card-box">
+        <h3>Audio</h3>
+        <div class="setting-row">
+          <span style="font-weight:800;">🔊 Sound Effects</span>
+          <div class="slider-wrap">
+            <input type="range" id="set-sfx-vol" min="0" max="100" value="85">
+            <span id="set-sfx-vol-lbl" style="width:36px;font-weight:800;font-size:13px;">85%</span>
+            <button type="button" class="btn btn-sm" id="set-sfx-toggle">ON</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span style="font-weight:800;">🎵 Background Music</span>
+          <div class="slider-wrap">
+            <input type="range" id="set-music-vol" min="0" max="100" value="35">
+            <span id="set-music-vol-lbl" style="width:36px;font-weight:800;font-size:13px;">35%</span>
+            <button type="button" class="btn btn-sm" id="set-music-toggle">ON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3>Typing Language & Hindi Layout</h3>
+        <div class="setting-row">
+          <span style="font-weight:800;">Typing Language</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-sm" id="set-lang-en">English</button>
+            <button type="button" class="btn btn-sm" id="set-lang-hi">Hindi (हिन्दी)</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span style="font-weight:800;">Hindi Keyboard Layout</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-sm" id="set-hi-inscript">Inscript</button>
+            <button type="button" class="btn btn-sm" id="set-hi-remington">Remington Gail</button>
+          </div>
+        </div>
+        <div class="note-banner" style="margin-top:8px;">
+          <span>Note: Make sure your computer's active Hindi keyboard matches the layout selected above (Inscript or Remington Gail).</span>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3>Hero Outfit & Jeeba Weapon</h3>
+        <div class="choice-grid" id="set-hero-grid" style="margin-bottom:10px;"></div>
+        <div class="choice-grid" id="set-weapon-grid"></div>
+      </div>
+
+      <div class="card-box">
+        <h3>Gameplay & Visuals</h3>
+        <div class="setting-row">
+          <span style="font-weight:800;">⌨️ On-Screen Keyboard Guide</span>
+          <button type="button" class="btn btn-sm" id="set-kb-toggle">SHOW</button>
+        </div>
+        <div class="setting-row">
+          <span style="font-weight:800;">Difficulty (Speed & Target WPM)</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-sm" data-diff="easy">Easy</button>
+            <button type="button" class="btn btn-sm" data-diff="normal">Normal</button>
+            <button type="button" class="btn btn-sm" data-diff="hard">Hard</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span style="font-weight:800;">💥 Screen Shake on Mistake</span>
+          <button type="button" class="btn btn-sm" id="set-shake-toggle">ON</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3>Progress Data</h3>
+        <button type="button" class="btn btn-red" style="width:100%;" id="btn-reset-ask">Reset All Progress</button>
+        <div id="reset-confirm-panel" style="display:none;margin-top:10px;padding:12px;background:#fff1f2;border:2.5px solid var(--red-dark);border-radius:14px;">
+          <p style="font-weight:800;margin-bottom:10px;">Clear all earned stars, best WPM, and accuracy scores?</p>
+          <div style="display:flex;gap:10px;">
+            <button type="button" class="btn btn-red btn-sm" style="flex:1;" id="btn-reset-yes">Yes, Reset Everything</button>
+            <button type="button" class="btn btn-sm" style="flex:1;" id="btn-reset-no">Cancel</button>
+          </div>
+        </div>
+        <p id="reset-done-msg" style="display:none;margin-top:8px;font-weight:800;color:var(--green-dark);">All progress reset cleanly!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       SCREEN 6: HOW TO PLAY
+       ======================================================================== -->
+  <section id="screen-howto" class="screen" aria-label="How to Play">
+    <div class="top-bar">
+      <button type="button" class="btn btn-sm" id="btn-howto-back">← Back</button>
+      <div style="font-size:22px;font-weight:900;">How to Play</div>
+      <div style="width:82px;"></div>
+    </div>
+
+    <div class="panel-scroll">
+      <div class="card-box">
+        <h3>1. Touch Typing Finger Placement</h3>
+        <p style="font-weight:700;line-height:1.55;margin-bottom:10px;">
+          Place your left fingers on <strong>A S D F</strong> and your right fingers on <strong>J K L ;</strong>. Feel the small raised bumps on <strong>F</strong> and <strong>J</strong> so you can find the home row without looking down! Thumbs rest lightly on the <strong>Spacebar</strong>.
+        </p>
+        <p style="font-weight:700;line-height:1.55;">
+          Turn on the <strong>On-Screen Keyboard Guide</strong> in Settings anytime — it highlights the exact next key and shows which finger to use.
+        </p>
+      </div>
+
+      <div class="card-box">
+        <h3>2. Rules, Hearts & Stars</h3>
+        <ul style="padding-left:20px;font-weight:700;line-height:1.7;">
+          <li>All <strong>100 levels across 10 Worlds</strong> are unlocked from the start.</li>
+          <li>You begin each level with <strong>3 Hearts ❤️❤️❤️</strong>. Every wrong keystroke (or missed enemy reaching you) costs 1 heart.</li>
+          <li><strong>1 Star ★</strong>: Complete the level.</li>
+          <li><strong>2 Stars ★★</strong>: Accuracy <strong>90%+</strong> and WPM at or above the level's target.</li>
+          <li><strong>3 Stars ★★★</strong>: Accuracy <strong>97%+</strong> and WPM at least <strong>1.3×</strong> the level's target.</li>
+          <li>Press <strong>Esc</strong> anytime during play to pause, restart, or change settings.</li>
+        </ul>
+      </div>
+
+      <div class="card-box">
+        <h3>3. Hindi Typing (Inscript & Remington Gail)</h3>
+        <p style="font-weight:700;line-height:1.55;">
+          Switch to <strong>Hindi</strong> in Settings and pick either <strong>Inscript</strong> or <strong>Remington Gail</strong>. Make sure your laptop's OS keyboard input matches the layout you picked so every character registers accurately.
+        </p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==========================================================================
+     SECTION A: WORLDS, HEROES, WEAPONS & STORAGE
+     ========================================================================== */
+  const STORAGE_KEY = 'jeeba_typing_save_v1';
+
+  const WORLDS = [
+    { id: 1, name: 'Home Row Garden', sky1: '#64d2ff', sky2: '#d8f6ff', ground: '#52c464', accent: '#2f9e44', pack: 'garden', heroType: 'gardener' },
+    { id: 2, name: 'Fruit Catch', sky1: '#ffd180', sky2: '#fff3d6', ground: '#7ed957', accent: '#e8590c', pack: 'orchard', heroType: 'basket' },
+    { id: 3, name: 'Meteor Rush', sky1: '#15193d', sky2: '#2e3373', ground: '#4c4694', accent: '#74c0fc', pack: 'space', heroType: 'turret' },
+    { id: 4, name: 'Jeeba Monster Fight', sky1: '#4950a3', sky2: '#8e96eb', ground: '#37b24d', accent: '#ffd43b', pack: 'combat', heroType: 'jeeba' },
+    { id: 5, name: 'Turbo Racing', sky1: '#4dabf7', sky2: '#d0ebff', ground: '#495057', accent: '#ff922b', pack: 'turbo', heroType: 'car' },
+    { id: 6, name: 'Bank Heist', sky1: '#1e293b', sky2: '#334155', ground: '#0f172a', accent: '#38bdf8', pack: 'heist', heroType: 'safe' },
+    { id: 7, name: 'Ninja Slash', sky1: '#2b193d', sky2: '#6b2d5c', ground: '#3b1f2b', accent: '#ff6b6b', pack: 'ninja', heroType: 'ninja' },
+    { id: 8, name: 'Space Defender', sky1: '#0b0f29', sky2: '#1b2559', ground: '#101638', accent: '#38d9a9', pack: 'scifi', heroType: 'ship' },
+    { id: 9, name: 'Treasure Maze', sky1: '#3b5249', sky2: '#829e8c', ground: '#b08968', accent: '#fcc419', pack: 'treasure', heroType: 'explorer' },
+    { id: 10, name: 'Typing Master', sky1: '#3c096c', sky2: '#7b2cbf', ground: '#240046', accent: '#ffd43b', pack: 'master', heroType: 'jeeba' },
+  ];
+
+  const HERO_OUTFITS = {
+    indigo: { name: 'Indigo Cape', cape: '#4f46e5', suit: '#3b82f6', belt: '#1e1b4b', accent: '#ffd43b' },
+    crimson: { name: 'Crimson Dash', cape: '#e03131', suit: '#ff6b6b', belt: '#6b0f1a', accent: '#ffe066' },
+    emerald: { name: 'Emerald Leaf', cape: '#16a34a', suit: '#22c55e', belt: '#14532d', accent: '#fef08a' },
+  };
+
+  const WEAPONS = [
+    { id: 'sword', name: 'Sword', icon: '⚔️' },
+    { id: 'staff', name: 'Magic Staff', icon: '🪄' },
+    { id: 'laser', name: 'Laser Gun', icon: '🔫' },
+    { id: 'gloves', name: 'Boxing Gloves', icon: '🥊' },
+  ];
+
+  function createDefaultSave() {
+    return {
+      progress: { en: {}, hi: {} },
+      settings: {
+        sfxOn: true,
+        sfxVol: 85,
+        musicOn: true,
+        musicVol: 35,
+        lang: 'en',
+        hindiLayout: 'inscript',
+        heroOutfit: 'indigo',
+        weapon: 'sword',
+        showKeyboard: true,
+        difficulty: 'normal',
+        shake: true,
+      },
+    };
+  }
+
+  function loadSave() {
+    const def = createDefaultSave();
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return def;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.settings) Object.assign(def.settings, parsed.settings);
+        if (parsed.progress) {
+          if (parsed.progress.en) def.progress.en = parsed.progress.en;
+          if (parsed.progress.hi) def.progress.hi = parsed.progress.hi;
+        }
+      }
+    } catch (e) {}
+    return def;
+  }
+
+  function persistSave() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+    } catch (e) {}
+  }
+
+  let saveData = loadSave();
+
+  function getLevelRecord(lvlId) {
+    const lang = saveData.settings.lang;
+    const bag = saveData.progress[lang] || {};
+    return bag[lvlId] || { stars: 0, bestWpm: 0, bestAcc: 0 };
+  }
+
+  function getTotalStars() {
+    const bag = saveData.progress[saveData.settings.lang] || {};
+    let sum = 0;
+    for (let i = 1; i <= 100; i++) {
+      if (bag[i]) sum += Number(bag[i].stars) || 0;
+    }
+    return sum;
+  }
+
+  function getWorldStars(worldId) {
+    const bag = saveData.progress[saveData.settings.lang] || {};
+    const start = (worldId - 1) * 10 + 1;
+    let sum = 0;
+    for (let i = start; i < start + 10; i++) {
+      if (bag[i]) sum += Number(bag[i].stars) || 0;
+    }
+    return sum;
+  }
+
+  /* ==========================================================================
+     SECTION B: 100 LEVEL DEFINITIONS (Exact Plan from Section 8)
+     ========================================================================== */
+  const LEVEL_SPECS = [
+    // World 1: Home Row Garden
+    [1, 1, 'Seed Time', 'Letter Garden', 'sunny-meadow', 'F & J', 'fj', 16, 0.9, 8],
+    [2, 1, 'Sprouts', 'Letter Garden', 'spring-dew', 'D & K', 'dk', 16, 0.95, 9],
+    [3, 1, 'First Bloom', 'Letter Garden', 'petal-pink', 'S & L', 'sl', 18, 1.0, 10],
+    [4, 1, 'Sunny Patch', 'Letter Garden', 'golden-sun', 'A & ;', 'a;', 18, 1.0, 11],
+    [5, 1, 'Rain Dance', 'Bubble Pop', 'rainy-garden', 'Whole Home Row', 'homerow', 20, 1.05, 12],
+    [6, 1, 'Butterfly Catch', 'Balloon Pop', 'meadow-breeze', 'Home Row Random', 'homerow', 22, 1.1, 13],
+    [7, 1, 'Bee Buzz', 'Falling Words', 'honey-hive', 'Home Row 2-Letter', 'home2', 20, 1.1, 14],
+    [8, 1, 'Garden Race', 'Racing', 'garden-track', 'Home Row 3-Letter', 'home3', 18, 1.15, 15],
+    [9, 1, 'Harvest Day', 'Fruit Catch', 'orchard-edge', 'Home Row Words', 'homewords', 20, 1.15, 16],
+    [10, 1, 'BOSS: Weed Monster', 'Boss Battle', 'overgrown-boss', 'Home Row Words Boss', 'homewords', 22, 1.2, 17],
+
+    // World 2: Fruit Catch
+    [11, 2, 'Apple Orchard', 'Fruit Catch', 'red-apple', 'Q W E R T', 'topL', 20, 1.1, 15],
+    [12, 2, 'Banana Bunch', 'Fruit Catch', 'yellow-grove', 'Y U I O P', 'topR', 20, 1.1, 16],
+    [13, 2, 'Berry Rush', 'Fruit Catch', 'berry-blue', 'Full Top Row', 'toprow', 22, 1.15, 17],
+    [14, 2, 'Juice Bar', 'Cooking Rush', 'smoothie-bar', 'Top Row Words', 'topwords', 18, 1.15, 18],
+    [15, 2, 'Jungle Fruits', 'Treasure Hunt', 'tropical-canopy', 'Top Row Words', 'topwords', 18, 1.2, 18],
+    [16, 2, 'Lemon Splash', 'Bubble Pop', 'citrus-fizz', 'Top + Home Row', 'tophome', 24, 1.2, 19],
+    [17, 2, 'Mango Express', 'Train Dash', 'mango-valley', 'Top + Home Words', 'tophomewords', 18, 1.25, 20],
+    [18, 2, 'Cherry Pop', 'Balloon Pop', 'cherry-sky', 'Mixed Letters', 'tophome', 24, 1.25, 20],
+    [19, 2, 'Orchard Night', 'Ghost Hunt', 'moonlit-trees', 'Top & Home Words', 'tophomewords', 20, 1.3, 21],
+    [20, 2, 'BOSS: Giant Watermelon', 'Boss Battle', 'melon-king', 'Top & Home Boss', 'tophomewords', 24, 1.3, 22],
+
+    // World 3: Meteor Rush
+    [21, 3, 'Space Rookie', 'Falling Words', 'deep-indigo', 'Z X C V B', 'botL', 22, 1.2, 18],
+    [22, 3, 'Asteroid Belt', 'Falling Words', 'rocky-orbit', 'N M , .', 'botR', 22, 1.25, 19],
+    [23, 3, 'Comet Trail', 'Falling Words', 'cyan-comet', 'Full Bottom Row', 'botrow', 24, 1.25, 20],
+    [24, 3, 'Rocket Fuel', 'Rocket Launch', 'launchpad', 'All Letters Short Words', 'short34', 20, 1.3, 21],
+    [25, 3, 'Deep Space', 'Space Defender', 'nebula-purple', '4-Letter Words', 'words4', 20, 1.3, 22],
+    [26, 3, 'Moon Base', 'Bridge Builder', 'lunar-crater', '4 to 5 Letter Words', 'words45', 20, 1.35, 22],
+    [27, 3, 'Rain of Fire', 'Falling Words', 'volcano-ember', '5-Letter Words', 'words5', 20, 1.35, 23],
+    [28, 3, 'Alien Signal', 'Ghost Hunt', 'ufo-green', 'Mixed Words', 'words45', 22, 1.4, 24],
+    [29, 3, 'Black Hole', 'Falling Words', 'gravity-warp', 'Accelerating Words', 'words45', 22, 1.45, 24],
+    [30, 3, 'BOSS: Mothership', 'Boss Battle', 'mothership', 'Full Alphabet Boss', 'words5', 24, 1.4, 25],
+
+    // World 4: Jeeba Monster Fight
+    [31, 4, 'Slime Time', 'Monster Fight', 'slime-meadow', 'Short Words (Jeeba Sword)', 'short34', 20, 1.3, 23],
+    [32, 4, 'Robot Rumble', 'Monster Fight', 'metal-factory', 'Shift Capitals', 'capitals', 20, 1.35, 24],
+    [33, 4, 'Alien Attack', 'Monster Fight', 'laser-dusk', 'Short & Capital Words', 'capitals', 20, 1.4, 24],
+    [34, 4, 'Ghost Town', 'Ghost Hunt', 'lantern-fog', 'Jeeba Lantern Words', 'words45', 22, 1.4, 25],
+    [35, 4, "Dragon's Den", 'Monster Fight', 'cavern-ember', '5-Letter Words', 'words5', 22, 1.45, 25],
+    [36, 4, 'Zombie Run', 'Zombie Run', 'spooky-lane', 'Type to Jump & Zap', 'words45', 22, 1.45, 26],
+    [37, 4, 'Boxing Ring', 'Monster Fight', 'arena-spotlight', 'Capital-Letter Words', 'capitals', 22, 1.5, 26],
+    [38, 4, 'Magic Tower', 'Monster Fight', 'arcane-violet', 'Long Words (6-8 Letters)', 'longwords', 20, 1.5, 27],
+    [39, 4, 'Monster Parade', 'Monster Fight', 'parade-clash', 'Quick Mixed Words', 'words5', 24, 1.55, 27],
+    [40, 4, 'BOSS: Dragon King', 'Boss Battle', 'dragon-throne', 'Jeeba vs Dragon King', 'caplong', 26, 1.5, 28],
+
+    // World 5: Turbo Racing
+    [41, 5, 'Start Your Engine', 'Racing', 'daylight-circuit', 'Common 3-4 Letter Words', 'short34', 22, 1.4, 26],
+    [42, 5, 'City Sprint', 'Racing', 'night-city', 'Common Words', 'common', 22, 1.45, 27],
+    [43, 5, 'Desert Drift', 'Racing', 'canyon-sand', 'Common Words', 'common', 24, 1.5, 28],
+    [44, 5, 'Mountain Pass', 'Racing', 'alpine-road', '5-Letter Words', 'words5', 24, 1.5, 28],
+    [45, 5, 'Train Dash', 'Train Dash', 'railway-bridge', 'Two-Word Phrases', 'phrases2', 18, 1.45, 29],
+    [46, 5, 'Snow Rally', 'Racing', 'alpine-snow', 'Common & Long Words', 'common', 24, 1.55, 29],
+    [47, 5, 'Rocket Sled', 'Rocket Launch', 'ice-track', 'Short Phrases', 'phrases2', 18, 1.55, 30],
+    [48, 5, 'Water Jet', 'Underwater Dive', 'ocean-speedboat', 'Common Words', 'common', 24, 1.6, 30],
+    [49, 5, 'Highway Chase', 'Racing', 'police-highway', 'Mixed Words', 'caplong', 26, 1.65, 31],
+    [50, 5, 'BOSS: Grand Prix Final', 'Racing', 'grand-prix', 'Boss Race', 'phrases2', 22, 1.65, 32],
+
+    // World 6: Bank Heist (Numbers & Symbols)
+    [51, 6, 'Lock Picker', 'Bank Heist', 'blueprint-vault', 'Digits 1 to 5', 'num15', 22, 1.35, 25],
+    [52, 6, 'Safe Cracker', 'Bank Heist', 'steel-dial', 'Digits 6 to 0', 'num60', 22, 1.35, 26],
+    [53, 6, 'Vault Door', 'Bank Heist', 'gold-vault', 'Number Sequences', 'numseq', 22, 1.45, 27],
+    [54, 6, 'Laser Grid', 'Lock Breaker', 'red-lasers', 'Symbols ! @ #', 'sym1', 22, 1.45, 27],
+    [55, 6, 'Snowfall', 'Falling Words', 'ice-crystal', 'Numbers + Symbols', 'numsym', 22, 1.5, 28],
+    [56, 6, 'Money Train', 'Train Dash', 'armored-rail', 'Symbols $ % & *', 'sym2', 20, 1.5, 28],
+    [57, 6, 'Alarm Rush', 'Bank Heist', 'siren-blue', 'Mixed Numbers & Letters', 'alphanum', 22, 1.55, 29],
+    [58, 6, 'Candy Vault', 'Candy Match', 'mint-safe', 'Symbols & Words', 'symwords', 22, 1.55, 30],
+    [59, 6, 'Getaway Car', 'Racing', 'tunnel-escape', 'Codes like AB-12#', 'codes', 20, 1.6, 31],
+    [60, 6, 'BOSS: Master Vault', 'Boss Battle', 'master-safe', 'Code Cracking Boss', 'codes', 24, 1.6, 32],
+
+    // World 7: Ninja Slash
+    [61, 7, 'Dojo Basics', 'Ninja Slash', 'wood-dojo', '2-Word Phrases', 'phrases2', 18, 1.45, 30],
+    [62, 7, 'Bamboo Forest', 'Ninja Slash', 'bamboo-jade', 'Nature Words', 'nature', 22, 1.5, 31],
+    [63, 7, 'Shuriken Storm', 'Ninja Slash', 'steel-wind', 'Fast Short Phrases', 'phrases2', 20, 1.55, 32],
+    [64, 7, 'Night Raid', 'Ninja Slash', 'midnight-roof', 'Dark Theme Phrases', 'phrases2', 20, 1.6, 32],
+    [65, 7, 'Fire Dojo', 'Ninja Slash', 'ember-scroll', 'Capitals & Phrases', 'phrasescap', 20, 1.6, 33],
+    [66, 7, 'Underwater Dive', 'Underwater Dive', 'deep-coral', 'Phrases with Punctuation', 'phrasespunct', 18, 1.6, 33],
+    [67, 7, 'Mountain Temple', 'Bridge Builder', 'mist-cliff', 'Phrases', 'phrases2', 20, 1.65, 34],
+    [68, 7, 'Samurai Duel', 'Boss Battle', 'cherry-duel', 'Medium Phrases', 'phrases3', 18, 1.65, 34],
+    [69, 7, 'Lightning Storm', 'Falling Words', 'thunder-sky', 'Long Words', 'longwords', 24, 1.7, 35],
+    [70, 7, 'BOSS: Shadow Master', 'Boss Battle', 'shadow-moon', 'Ninja Boss (Jeeba)', 'phrases3', 20, 1.7, 36],
+
+    // World 8: Space Defender
+    [71, 8, 'Defense Grid', 'Space Defender', 'orbit-shield', 'Simple Sentences', 'sentSimple', 12, 1.5, 33],
+    [72, 8, 'Laser Wall', 'Space Defender', 'laser-sector', '5-8 Word Sentences', 'sentMed', 12, 1.55, 34],
+    [73, 8, 'Asteroid Field', 'Falling Words', 'cosmic-dust', 'Sentences', 'sentSimple', 12, 1.6, 35],
+    [74, 8, 'Planet Rescue', 'Rocket Launch', 'terra-rescue', 'Sentences with Commas', 'sentComma', 12, 1.6, 35],
+    [75, 8, 'Alien Invasion', 'Space Defender', 'plasma-red', 'Capitals & Full Stops', 'sentPunct', 12, 1.65, 36],
+    [76, 8, 'Star Gate', 'Bubble Pop', 'portal-cyan', 'Sentences', 'sentMed', 12, 1.65, 36],
+    [77, 8, 'Galaxy Cooking', 'Cooking Rush', 'space-diner', 'Recipe Sentences', 'sentRecipe', 12, 1.65, 37],
+    [78, 8, 'Ghost Ship', 'Ghost Hunt', 'derelict-hull', 'Sentences', 'sentMed', 13, 1.7, 37],
+    [79, 8, 'Warp Speed', 'Space Defender', 'hyper-streak', 'High Speed Sentences', 'sentPunct', 14, 1.8, 38],
+    [80, 8, 'BOSS: Death Star Core', 'Boss Battle', 'reactor-core', 'Long Sentences Boss', 'sentLong', 14, 1.75, 39],
+
+    // World 9: Treasure Maze
+    [81, 9, 'Maze Entrance', 'Treasure Hunt', 'stone-arch', '2-Line Text', 'para2', 10, 1.55, 37],
+    [82, 9, 'Jungle Maze', 'Treasure Hunt', 'vine-ruins', 'Quotes & Apostrophes', 'paraQuote', 10, 1.6, 38],
+    [83, 9, 'Pyramid Run', 'Treasure Hunt', 'sand-temple', 'Commas & Colons', 'paraColon', 10, 1.6, 38],
+    [84, 9, 'Ice Cave', 'Bridge Builder', 'glacier-blue', 'Mixed Paragraphs', 'paraMix', 10, 1.65, 39],
+    [85, 9, 'Pirate Cove', 'Underwater Dive', 'sunken-ship', 'Pirate Paragraphs', 'paraPirate', 10, 1.65, 39],
+    [86, 9, 'Haunted Mansion', 'Ghost Hunt', 'candle-hall', '3-Line Paragraphs', 'para3', 9, 1.7, 40],
+    [87, 9, 'Candy Castle', 'Candy Match', 'sugar-keep', 'Paragraphs', 'paraMix', 10, 1.7, 40],
+    [88, 9, 'Sky Bridge', 'Bridge Builder', 'cloud-span', 'Long Lines', 'sentLong', 12, 1.75, 41],
+    [89, 9, 'Dragon Maze', 'Monster Fight', 'lava-labyrinth', 'Jeeba Paragraphs', 'paraMix', 10, 1.75, 41],
+    [90, 9, 'BOSS: Maze Guardian', 'Boss Battle', 'guardian-vault', 'Full Paragraph Boss', 'para3', 10, 1.8, 42],
+
+    // World 10: Typing Master
+    [91, 10, 'Speed Test I', 'Falling Words', 'neon-blitz', 'Mixed Fast Words', 'masterMix', 28, 1.8, 41],
+    [92, 10, 'Accuracy Test', 'Lock Breaker', 'precision-gold', 'Zero-Mistake Words', 'caplong', 24, 1.65, 42],
+    [93, 10, 'Combo Run', 'Racing', 'aurora-track', 'Long Combos', 'phrases3', 20, 1.85, 42],
+    [94, 10, 'Ninja Master', 'Ninja Slash', 'crimson-storm', 'Hard Phrases', 'phrasespunct', 22, 1.9, 43],
+    [95, 10, 'Boss Rush I', 'Boss Battle', 'tri-arena', '3 Mini-Bosses in a Row', 'sentMed', 15, 1.85, 43],
+    [96, 10, 'Space Master', 'Space Defender', 'supernova', 'Hard Space Sentences', 'sentLong', 14, 1.9, 44],
+    [97, 10, 'Boss Rush II', 'Boss Battle', 'all-worlds', 'Jeeba vs All-World Monsters', 'masterMix', 26, 1.9, 44],
+    [98, 10, 'Marathon', 'Racing', 'endless-horizon', 'Long Steady Paragraph', 'para3', 10, 1.8, 44],
+    [99, 10, 'Speed Test II', 'Falling Words', 'hyper-max', 'Maximum Speed', 'masterMix', 30, 2.0, 45],
+    [100, 10, 'FINAL BOSS: Typing Master', 'Boss Battle', 'final-citadel', '3-Phase Final Showdown', 'finalBoss', 21, 1.9, 45],
+  ];
+
+  const LEVELS = LEVEL_SPECS.map((s) => ({
+    id: s[0],
+    world: s[1],
+    name: s[2],
+    style: s[3],
+    theme: s[4],
+    skillFocus: s[5],
+    contentType: s[6],
+    itemCount: s[7],
+    speed: s[8],
+    targetWpm: s[9],
+    soundPack: WORLDS[s[1] - 1].pack,
+  }));
+
+  /* ==========================================================================
+     SECTION C: CONTENT LIBRARIES (English + Hindi Inscript + Remington Gail)
+     ========================================================================== */
+  const EN_CONTENT = {
+    fj: ['f', 'j', 'ff', 'jj', 'fj', 'jf', 'ffj', 'jjf'],
+    dk: ['d', 'k', 'dd', 'kk', 'dk', 'kd', 'df', 'jk', 'dkf'],
+    sl: ['s', 'l', 'ss', 'll', 'sl', 'ls', 'sf', 'jl', 'sld'],
+    'a;': ['a', ';', 'aa', ';;', 'a;', ';a', 'as', 'ja', 'fa', 'l;'],
+    homerow: ['a', 's', 'd', 'f', 'j', 'k', 'l', ';', 'f', 'j', 'd', 'k', 's', 'l', 'a'],
+    home2: ['as', 'ad', 'af', 'ak', 'al', 'da', 'fa', 'ja', 'ka', 'la', 'sa', 'sk', 'sl'],
+    home3: ['ask', 'sad', 'lad', 'fad', 'dad', 'all', 'add', 'ash', 'lass', 'fall'],
+    homewords: ['ask', 'sad', 'lad', 'flask', 'salad', 'falls', 'all', 'glad', 'hall', 'dash', 'glass', 'shall', 'half', 'lass'],
+    topL: ['q', 'w', 'e', 'r', 't', 'we', 're', 'et', 'er', 'qw', 'rt'],
+    topR: ['y', 'u', 'i', 'o', 'p', 'yo', 'up', 'pi', 'oi', 'yu', 'op'],
+    toprow: ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', 'we', 'up', 'to', 'it', 'or'],
+    topwords: ['type', 'power', 'write', 'quiet', 'route', 'quite', 'tower', 'quote', 'equip', 'upper', 'prior', 'outer', 'poetry', 'ripe', 'pour', 'tire'],
+    tophome: ['a', 's', 'd', 'f', 'j', 'k', 'l', 'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+    tophomewords: ['read', 'fast', 'work', 'play', 'like', 'just', 'look', 'hard', 'feel', 'take', 'star', 'park', 'lake', 'step', 'keep', 'real', 'goal', 'tree'],
+    botL: ['z', 'x', 'c', 'v', 'b', 'za', 'xc', 'cv', 'vb', 'bz'],
+    botR: ['n', 'm', ',', '.', 'nm', 'mn', 'no', 'me', 'on', 'am'],
+    botrow: ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', 'zen', 'box', 'van', 'man', 'cab'],
+    short34: ['cat', 'dog', 'run', 'sun', 'map', 'pen', 'cup', 'red', 'sky', 'fly', 'win', 'top', 'book', 'hand', 'time', 'code', 'game', 'lamp', 'door', 'mind'],
+    words4: ['calm', 'bold', 'kind', 'dark', 'gold', 'wind', 'fire', 'rain', 'snow', 'tree', 'ship', 'hero', 'star', 'blue', 'jump', 'glow', 'note', 'road'],
+    words45: ['brave', 'spark', 'craft', 'light', 'smile', 'stone', 'river', 'cloud', 'quick', 'train', 'clean', 'earth', 'sound', 'green', 'watch', 'point', 'dream', 'swift'],
+    words5: ['apple', 'brain', 'chair', 'dance', 'eagle', 'flame', 'grape', 'house', 'juice', 'knife', 'lemon', 'music', 'night', 'ocean', 'piano', 'queen', 'river', 'stone', 'tiger', 'voice'],
+    capitals: ['Jeeba', 'India', 'Laser', 'Power', 'Space', 'Dream', 'Alpha', 'Tiger', 'Spark', 'Focus', 'Skill', 'Brave', 'Robot', 'Alien', 'Magic', 'Quest', 'Flash', 'Victor'],
+    longwords: ['keyboard', 'practice', 'progress', 'champion', 'learning', 'mountain', 'creative', 'electric', 'adventure', 'treasure', 'strategy', 'strength', 'universe', 'sunlight', 'accuracy'],
+    caplong: ['Champion', 'Keyboard', 'Adventure', 'Progress', 'Creative', 'Mountain', 'Universe', 'Treasure', 'Sunshine', 'Accuracy', 'Strategy', 'Victory'],
+    common: ['about', 'after', 'again', 'could', 'every', 'first', 'found', 'great', 'house', 'large', 'learn', 'never', 'other', 'place', 'plant', 'right', 'small', 'sound', 'spell', 'still', 'study', 'their', 'there', 'these', 'thing', 'think', 'three', 'water', 'where', 'world', 'would', 'write'],
+    nature: ['bamboo', 'forest', 'breeze', 'stream', 'meadow', 'blossom', 'willow', 'canyon', 'pebble', 'summit', 'horizon', 'sunrise', 'thunder', 'petal', 'canopy', 'lotus', 'valley'],
+    phrases2: ['good morning', 'keep going', 'fast fingers', 'stay calm', 'next level', 'bright star', 'clean code', 'deep breath', 'big dream', 'open book', 'fresh start', 'high score', 'golden key', 'clear mind', 'true focus'],
+    phrasescap: ['Jeeba Hero', 'Fire Dojo', 'Master Key', 'Brave Heart', 'Swift Blade', 'Gold Medal', 'Night Raid', 'Power Up', 'Star Light', 'Grand Quest'],
+    phrasespunct: ['type fast, stay calm!', 'ready, set, go!', 'focus: win big.', 'keep going; never quit!', 'step one, aim high!', 'neat work, friend!', 'steady pace, high score!'],
+    phrases3: ['focus on accuracy', 'build steady speed', 'trust your fingers', 'never look down', 'one step ahead', 'keep eyes forward', 'calm and confident', 'practice every day', 'reach the summit'],
+    num15: ['1', '2', '3', '4', '5', '12', '34', '45', '123', '541', '235', '314'],
+    num60: ['6', '7', '8', '9', '0', '67', '89', '90', '680', '796', '809', '760'],
+    numseq: ['1024', '4096', '2026', '8520', '1357', '2468', '9753', '3141', '7007', '5599'],
+    sym1: ['!', '@', '#', '!@#', '@!', '#@', '!!', '@@', '##', '!#', '@#'],
+    numsym: ['1!', '2@', '3#', '4$', '5%', '7&', '8*', '9(', '0)', '10!', '25%', '#1'],
+    sym2: ['$', '%', '&', '*', '$50', '99%', 'A&B', '5*5', '$100', '100%'],
+    alphanum: ['code9', 'pin42', 'key88', 'safe7', 'pass3', 'lock5', 'door1', 'vault6', 'box19', 'tag04'],
+    symwords: ['win!', 'go!', 'user@1', '#hero', '$cash', '100%', 'top*1', 'A&B', 'ok!', 'fast#9'],
+    codes: ['AB-12#', 'XY-90$', 'JK-45!', 'QR-77@', 'LM-38%', 'NP-64&', 'Z9-10*', 'VA-07#', 'BX-55!'],
+    sentSimple: [
+      'Type every word with steady rhythm.',
+      'Keep your fingers on the home row.',
+      'Accuracy builds real typing speed.',
+      'Look at the screen while you type.',
+      'Calm practice leads to great skill.',
+      'Every keystroke makes you sharper.',
+      'Take a breath and stay focused now.',
+      'Short daily sessions beat cramming.',
+      'Relax your wrists on the desk edge.',
+      'Small steps lead to huge mastery.',
+      'Clean habits create lasting speed.',
+      'Stay patient and trust the process.',
+    ],
+    sentMed: [
+      'Touch typing lets your ideas flow smoothly onto the screen.',
+      'Keep all eight fingers ready above the home row keys.',
+      'Steady accuracy today turns into effortless speed tomorrow.',
+      'Do not glance down when a tricky word appears ahead.',
+      'Good posture keeps your hands relaxed during long sessions.',
+      'Correcting mistakes calmly helps build clean muscle memory.',
+      'Practice fifteen minutes daily and watch your score climb.',
+      'Strong focus turns hard challenges into easy victories.',
+      'Rhythm matters far more than rushing through a sentence.',
+      'Every champion began with slow and careful keystrokes.',
+    ],
+    sentComma: [
+      'First, place your fingers on the home row, then start.',
+      'When you stay calm, your accuracy rises, step by step.',
+      'Slow down on hard words, keep rhythm, and finish strong.',
+      'Look ahead, breathe steadily, and trust your muscle memory.',
+      'With patience, daily focus, and smart drills, anyone improves.',
+      'Check your posture, relax your shoulders, and keep typing.',
+      'First learn the keys, next build rhythm, then chase speed.',
+    ],
+    sentPunct: [
+      'Ready to fly? Keep your eyes forward and type cleanly!',
+      'Wait! Did you notice how smooth that sentence felt?',
+      'Great work today. Now push gently for 100% accuracy.',
+      'Why rush? Calm precision always wins the long race!',
+      'Type clearly, pause for commas, and end with confidence.',
+      'Every level teaches a new skill. Stay curious and bold!',
+    ],
+    sentRecipe: [
+      'Slice two ripe apples, add honey, and blend smoothly.',
+      'Mix fresh lemon juice with mint leaves and cold water.',
+      'Toast golden bread slices, spread butter, and serve warm.',
+      'Stir warm milk with cocoa powder for a sweet cosmic cup.',
+      'Wash green berries carefully before dropping them into the bowl.',
+    ],
+    sentLong: [
+      'Developing genuine touch typing fluency means training every finger to return home automatically after each reach.',
+      'When your hands move with quiet confidence across the keyboard, writing essays, emails, and code feels effortless.',
+      'Mistakes are just signals showing which reach needs a little extra practice before your speed climbs higher.',
+      'Great typists read two words ahead of their fingers so every transition flows smoothly without sudden pauses.',
+      'Focus on clean rhythm first, because speed always follows steady, relaxed, and accurate finger movements.',
+    ],
+    para2: [
+      'Step through the stone gate with a steady pace.\nKeep your hands light and your eyes on the path.',
+      'Ancient maps hide rewards behind careful choices.\nType each line cleanly to unlock the golden chest.',
+      'The maze twists left and right through quiet halls.\nSteady typing guides the explorer safely forward.',
+    ],
+    paraQuote: [
+      "\"Slow is smooth, and smooth is fast,\" the guide smiled.\nThat's the secret behind every typist's best score.",
+      "\"Don't look down at your hands,\" Jeeba reminded the team.\nYou'll find every key easily once you trust your reach.",
+      "\"It's accuracy that wins the crown,\" the teacher said.\nKeep each word crisp, and speed won't stay far behind.",
+    ],
+    paraColon: [
+      'Pack three items: a bright lantern, a compass, and patience.\nRemember the rule: stay calm, aim true, and keep moving.',
+      'Maze checklist: steady posture, relaxed wrists, and clear eyes.\nFirst goal: finish every word without rushing the corners.',
+      'Golden tip: treat punctuation like traffic signs on the road.\nCommas slow you down gently: colons introduce what comes next.',
+    ],
+    paraMix: [
+      'Deep inside the glowing cave, crystals light up the narrow bridge.\nEach word you finish places another sturdy plank beneath your feet.',
+      'Brave explorers never panic when the path ahead looks unfamiliar.\nTake one clean sentence at a time and reach the far side safely.',
+      'Precision turns difficult passages into smooth, rhythmic journeys.\nStay focused on the next highlighted letter until the chest opens.',
+    ],
+    paraPirate: [
+      'Sail across the turquoise bay where sunken ships guard lost coins.\nKeep the rudder steady, watch the waves, and type without fear!',
+      'The captain checked the old compass: "Head due east at dawn!"\nWith calm hands and sharp eyes, the crew found the treasure chest.',
+    ],
+    para3: [
+      'Up on the misty ridge, three lanterns glowed beside the tall mansion gate.\nEach step inside demanded quiet focus, steady hands, and sharp attention.\nBy typing cleanly through every line, you unlock the secret library ahead.',
+      'True mastery comes from combining calm accuracy with confident momentum.\nEven long paragraphs become enjoyable when your fingers know every reach.\nKeep breathing evenly, watch the highlighted character, and glide to the end.',
+    ],
+  };
+
+  // Authentic Hindi content mapped cleanly per keyboard layout (Inscript vs Remington Gail)
+  const HI_CONTENT = {
+    inscript: {
+      fj: ['ि', 'र', 'िि', 'रर', 'िर', 'रि', 'रिि'],
+      dk: ['्', 'क', '््', 'कक', 'क', 'कि', 'रक', 'िक'],
+      sl: ['े', 'त', 'ते', 'रे', 'के', 'तत', 'लत'],
+      'a;': ['ो', 'च', 'चो', 'रो', 'को', 'तो', 'चक'],
+      homerow: ['ो', 'े', '्', 'ि', 'ु', 'प', 'र', 'क', 'त', 'च'],
+      home2: ['कर', 'पर', 'तर', 'चर', 'तप', 'कप', 'रप', 'पट'],
+      home3: ['करत', 'परत', 'चपर', 'तपक', 'कपट', 'पकत', 'रचक'],
+      homewords: ['कर', 'पर', 'चर', 'तप', 'कप', 'करत', 'परत', 'कि', 'तु', 'पिर', 'चतुर'],
+      topL: ['ौ', 'ै', 'ा', 'ी', 'ू', 'का', 'रा', 'ता', 'की', 'री'],
+      topR: ['ब', 'ह', 'ग', 'द', 'ज', 'ड', 'जब', 'हद', 'गद', 'बद'],
+      toprow: ['ब', 'ह', 'ग', 'द', 'ज', 'ा', 'ी', 'ू', 'ै', 'ौ'],
+      topwords: ['बाग', 'दाग', 'जाग', 'हाज', 'गीत', 'जीत', 'बात', 'रात', 'हाथ', 'दवा'],
+      tophome: ['क', 'त', 'प', 'र', 'ब', 'ह', 'ग', 'द', 'ज', 'ा', 'ि', 'ी', 'े'],
+      tophomewords: ['घर', 'जल', 'फल', 'कल', 'बल', 'हवा', 'तारा', 'राजा', 'गाजर', 'कागज', 'किताब', 'बादल'],
+      botL: ['ं', 'म', 'न', 'व', 'मन', 'वन', 'नम', 'मद'],
+      botR: ['ल', 'स', 'य', 'लव', 'सब', 'यर', 'सल'],
+      botrow: ['म', 'न', 'व', 'ल', 'स', 'य', 'मन', 'वन', 'जल', 'सल'],
+      layoutHintSuffix: 'Inscript (Home: ो े ् ि ु प र क त च)',
+    },
+    remington: {
+      fj: ['ि', 'र', 'िि', 'रर', 'िर', 'रि', 'रिि'],
+      dk: ['क', 'ा', 'का', 'कि', 'कर', 'रा', 'कक'],
+      sl: ['े', 'स', 'से', 'रे', 'के', 'सर', 'रस'],
+      'a;': ['ं', 'य', 'यं', 'रं', 'यं', 'सय', 'यश'],
+      homerow: ['ं', 'े', 'क', 'ि', 'ह', 'ी', 'र', 'ा', 'स', 'य'],
+      home2: ['कर', 'सर', 'हर', 'यर', 'कह', 'सह', 'रह', 'हस'],
+      home3: ['कहर', 'सहर', 'रसय', 'कसी', 'हरी', 'सही', 'करी'],
+      homewords: ['कर', 'सर', 'हर', 'कह', 'सह', 'रह', 'रस', 'सही', 'हरी', 'कही', 'सीर', 'हीर'],
+      topL: ['ु', 'ू', 'म', 'त', 'ज', 'तु', 'मु', 'जु', 'मत', 'जत'],
+      topR: ['ल', 'न', 'प', 'व', 'च', 'नल', 'पल', 'चल', 'वल', 'तन'],
+      toprow: ['म', 'त', 'ज', 'ल', 'न', 'प', 'व', 'च', 'ु', 'ू'],
+      topwords: ['मन', 'तन', 'जन', 'चल', 'पल', 'नल', 'वन', 'पवन', 'चमन', 'जतन', 'लता', 'माता'],
+      tophome: ['क', 'स', 'ह', 'र', 'य', 'म', 'त', 'ज', 'ल', 'न', 'प', 'व', 'च'],
+      tophomewords: ['कमल', 'सफल', 'नमक', 'चमक', 'सरल', 'तरल', 'कलम', 'समय', 'नयन', 'चयन', 'पलक', 'लहर'],
+      botL: ['ग', 'ब', 'अ', 'इ', 'अब', 'जब', 'बग', 'आग'],
+      botR: ['द', 'उ', 'ण', 'दस', 'उठ', 'दया', 'अदब'],
+      botrow: ['ग', 'ब', 'अ', 'इ', 'द', 'उ', 'अब', 'दस', 'जब', 'बद'],
+      layoutHintSuffix: 'Remington Gail (Home: ं े क ि ह ी र ा स य)',
+    },
+    shared: {
+      short34: ['कमल', 'जल', 'फल', 'घर', 'मन', 'रथ', 'नदी', 'हवा', 'तारा', 'बादल', 'सूरज', 'किताब', 'कलम', 'मित्र'],
+      words4: ['सफल', 'सरल', 'पवन', 'नयन', 'किरण', 'सपना', 'धरती', 'गगन', 'सागर', 'पर्वत', 'बगीचा', 'रोशनी'],
+      words45: ['हिम्मत', 'मेहनत', 'सफलता', 'आनंद', 'कहानी', 'परिवार', 'मित्रता', 'प्रयास', 'संदेश', 'कौशल'],
+      words5: ['भारत', 'विद्यालय', 'पुस्तक', 'संगीत', 'प्रकृति', 'उत्साह', 'विश्वास', 'आकाश', 'सवेरा', 'कदम'],
+      capitals: ['भारत', 'जीबा', 'हिन्दी', 'गंगा', 'हिमालय', 'दिल्ली', 'सूरज', 'धरती', 'आज़ादी', 'प्रगति', 'ज्ञान', 'विजय'],
+      longwords: ['अभ्यास', 'सफलता', 'अनुशासन', 'आत्मविश्वास', 'एकाग्रता', 'रचनात्मक', 'परिश्रम', 'जानकारी', 'नियमितता'],
+      caplong: ['आत्मविश्वास', 'सफलता', 'अनुशासन', 'एकाग्रता', 'परिश्रम', 'भारतवर्ष', 'हिमालय', 'सकारात्मक'],
+      common: ['समय', 'जीवन', 'काम', 'नाम', 'बात', 'सही', 'तेज', 'शांति', 'लक्ष्य', 'मार्ग', 'कदम', 'साथ', 'अच्छा', 'सच्चा', 'प्यार', 'सुख', 'ज्ञान', 'बल'],
+      nature: ['पेड़', 'पौधे', 'फूल', 'नदी', 'पहाड़', 'जंगल', 'बगीचा', 'बादल', 'बारिश', 'सूरज', 'चांद', 'तारे'],
+      phrases2: ['शुभ प्रभात', 'आगे बढ़ो', 'सही टाइप', 'शांत मन', 'तेज गति', 'नया सवेरा', 'सच्चा मित्र', 'पूरी मेहनत', 'बड़ा सपना', 'मीठी वाणी'],
+      phrasescap: ['वीर जीबा', 'सच्ची जीत', 'शुभ आरंभ', 'तेज प्रहार', 'लक्ष्य भेद', 'स्वर्ण पदक'],
+      phrasespunct: ['शांत रहो, तेज चलो!', 'वाह, बहुत बढ़िया!', 'लक्ष्य: सही गति।', 'मेहनत करो; आगे बढ़ो!', 'पहला कदम, बड़ी जीत!'],
+      phrases3: ['सही गति बनाओ', 'रोज अभ्यास करो', 'ध्यान से टाइप करो', 'अपने हाथ पर भरोसा रखो', 'बिना देखे लिखो', 'मन को शांत रखो'],
+      sentSimple: [
+        'रोज थोड़ा अभ्यास करने से गति बढ़ती है।',
+        'अपनी उंगलियां सही स्थान पर रखें।',
+        'शुद्धता से ही असली गति आती है।',
+        'टाइप करते समय स्क्रीन पर देखें।',
+        'शांत मन से हर शब्द पूरा करें।',
+        'मेहनत से हर काम आसान होता है।',
+        'धीरे शुरू करें और लय बनाएं।',
+        'हर दिन नया कौशल सीखना अच्छा है।',
+      ],
+      sentMed: [
+        'नियमित अभ्यास से बिना देखे टाइप करना बहुत आसान हो जाता है।',
+        'गलती होने पर घबराएं नहीं और शांति से आगे बढ़ें।',
+        'अच्छी गति के लिए सबसे पहले शुद्ध टाइपिंग पर ध्यान दें।',
+        'जब उंगलियां सही कुंजी पहचान लें, तो गति अपने आप बढ़ेगी।',
+        'रोज पंद्रह मिनट का अभ्यास आपको आत्मविश्वासी बनाता है।',
+      ],
+      sentComma: [
+        'पहले उंगलियां जमाएं, फिर लय बनाएं, और आगे बढ़ें।',
+        'जब आप शांत रहते हैं, तब शुद्धता अपने आप बढ़ती है।',
+        'हर शब्द को ध्यान से पढ़ें, सही कुंजी दबाएं, और जीतें।',
+      ],
+      sentPunct: [
+        'क्या आप तैयार हैं? चलिए आज नया रिकॉर्ड बनाते हैं!',
+        'शाबाश! आपकी टाइपिंग लय पहले से बेहतर हो रही है।',
+        'धैर्य रखें। हर सही शब्द आपको लक्ष्य के करीब लाता है!',
+      ],
+      sentRecipe: [
+        'ताजे फल काटें, थोड़ा शहद मिलाएं, और ठंडा जूस परोसें।',
+        'नींबू का रस, पुदीना और ठंडा पानी मिलाकर शरबत बनाएं।',
+      ],
+      sentLong: [
+        'सच्ची टाइपिंग दक्षता का अर्थ है कि आपकी उंगलियां हर अक्षर के बाद अपने आप मुख्य पंक्ति पर लौट आएं।',
+        'जब आप बिना नीचे देखे लिखना सीख जाते हैं, तब विचार सीधे स्क्रीन पर उतरने लगते हैं।',
+      ],
+      para2: [
+        'नए रास्ते पर शांत कदमों से आगे बढ़ें।\nहर सही शब्द खजाने का दरवाजा खोलेगा।',
+        'सही अभ्यास से कठिन पहेली भी सरल बन जाती है।\nअपने मन को एकाग्र रखें और लक्ष्य तक पहुंचें।',
+      ],
+      paraQuote: [
+        '"धीमी और सही शुरुआत ही तेज जीत बनाती है," गुरु ने कहा।\nयही हर कुशल टाइपिस्ट की सफलता का राज है।',
+      ],
+      paraColon: [
+        'तीन नियम याद रखें: सही मुद्रा, शांत मन, और रोज अभ्यास।\nपहला लक्ष्य: बिना गलती के पूरा वाक्य लिखना।',
+      ],
+      paraMix: [
+        'चमकीली गुफा के भीतर हर सही शब्द से पुल जुड़ता जाता है।\nबिना घबराए एक के बाद एक वाक्य पूरा करें और पार जाएं।',
+      ],
+      paraPirate: [
+        'नीले समुद्र में जहाज को सही दिशा में आगे बढ़ाते रहें!\nलहरें तेज हैं पर शांत हाथों से आप खजाना जरूर पाएंगे।',
+      ],
+      para3: [
+        'ऊंची पहाड़ी पर ज्ञान का प्रकाश चमक रहा है।\nहर कठिन स्तर आपको पहले से अधिक मजबूत बनाता है।\nलय बनाए रखें और अंतिम शिखर तक पहुंचें।',
+      ],
+    },
+  };
+
+  function generateNumberOrSymbolItems(type, count, lang) {
+    const out = [];
+    const enSym1 = ['!', '@', '#', '!@', '@#', '!@#', '!!', '##', '@@'];
+    const enSym2 = ['$', '%', '&', '*', '$50', '99%', 'A&B', '8*2', '100%'];
+    const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const rInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+
+    for (let i = 0; i < count; i++) {
+      if (type === 'num15') out.push(String(rInt(1, 5)) + (i > 5 ? String(rInt(1, 5)) : '') + (i > 12 ? String(rInt(1, 5)) : ''));
+      else if (type === 'num60') {
+        const d = () => [6, 7, 8, 9, 0][rInt(0, 4)];
+        out.push(`${d()}${i > 5 ? d() : ''}${i > 12 ? d() : ''}`);
+      } else if (type === 'numseq') out.push(String(rInt(1000, 9999)));
+      else if (type === 'sym1') out.push(rand(enSym1));
+      else if (type === 'sym2') out.push(rand(enSym2));
+      else if (type === 'numsym') out.push(rand(EN_CONTENT.numsym));
+      else if (type === 'alphanum') out.push(rand(EN_CONTENT.alphanum));
+      else if (type === 'symwords') out.push(rand(lang === 'hi' ? ['जीत!', 'वाह!', '#जीबा', '100%', 'शुभ!', 'तेज*1'] : EN_CONTENT.symwords));
+      else out.push(rand(EN_CONTENT.codes));
+    }
+    return out;
+  }
+
+  function buildLevelItems(levelDef) {
+    const lang = saveData.settings.lang;
+    const type = levelDef.contentType;
+    const count = levelDef.itemCount;
+
+    if (['num15', 'num60', 'numseq', 'sym1', 'sym2', 'numsym', 'alphanum', 'symwords', 'codes'].includes(type)) {
+      return generateNumberOrSymbolItems(type, count, lang);
+    }
+
+    let pool = [];
+    if (lang === 'hi') {
+      const hiLayout = HI_CONTENT[saveData.settings.hindiLayout] || HI_CONTENT.inscript;
+      if (type === 'masterMix') {
+        pool = [...HI_CONTENT.shared.words5, ...HI_CONTENT.shared.phrases2, ...HI_CONTENT.shared.capitals];
+      } else if (type === 'finalBoss') {
+        pool = [...HI_CONTENT.shared.phrases3, ...HI_CONTENT.shared.sentSimple, ...HI_CONTENT.shared.sentMed];
+      } else {
+        pool = hiLayout[type] || HI_CONTENT.shared[type] || HI_CONTENT.shared.common;
+      }
+    } else {
+      if (type === 'masterMix') {
+        pool = [...EN_CONTENT.words5, ...EN_CONTENT.longwords, ...EN_CONTENT.capitals, ...EN_CONTENT.codes];
+      } else if (type === 'finalBoss') {
+        pool = [...EN_CONTENT.phrases3, ...EN_CONTENT.sentSimple, ...EN_CONTENT.sentPunct, ...EN_CONTENT.codes];
+      } else {
+        pool = EN_CONTENT[type] || EN_CONTENT.common;
+      }
+    }
+
+    const items = [];
+    let last = '';
+    for (let i = 0; i < count; i++) {
+      let pick = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && pick === last) {
+        pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+      }
+      last = pick;
+      items.push(pick.replace(/\n/g, ' '));
+    }
+    return items;
+  }
+
+  function getHintTextForLevel(levelDef) {
+    if (saveData.settings.lang === 'hi') {
+      const layout = saveData.settings.hindiLayout;
+      const layoutName = layout === 'inscript' ? 'Inscript' : 'Remington Gail';
+      return `${levelDef.skillFocus} · ${layoutName} (${HI_CONTENT[layout].layoutHintSuffix})`;
+    }
+    return levelDef.skillFocus;
+  }
+
+  /* ==========================================================================
+     SECTION D: ON-SCREEN VISUAL KEYBOARD GUIDE & FINGER MAPPING
+     ========================================================================== */
+  const KB_ROWS_DATA = [
+    [
+      { code: '1', label: '1', sh: '!', inscript: '१', rem: '१', finger: 'f-lp', fname: 'Left Pinky' },
+      { code: '2', label: '2', sh: '@', inscript: '२', rem: '२', finger: 'f-lr', fname: 'Left Ring' },
+      { code: '3', label: '3', sh: '#', inscript: '३', rem: '३', finger: 'f-lm', fname: 'Left Middle' },
+      { code: '4', label: '4', sh: '$', inscript: '४', rem: '४', finger: 'f-li', fname: 'Left Index' },
+      { code: '5', label: '5', sh: '%', inscript: '५', rem: '५', finger: 'f-li', fname: 'Left Index' },
+      { code: '6', label: '6', sh: '^', inscript: '६', rem: '६', finger: 'f-ri', fname: 'Right Index' },
+      { code: '7', label: '7', sh: '&', inscript: '७', rem: '७', finger: 'f-ri', fname: 'Right Index' },
+      { code: '8', label: '8', sh: '*', inscript: '८', rem: '८', finger: 'f-rm', fname: 'Right Middle' },
+      { code: '9', label: '9', sh: '(', inscript: '९', rem: '९', finger: 'f-rr', fname: 'Right Ring' },
+      { code: '0', label: '0', sh: ')', inscript: '०', rem: '०', finger: 'f-rp', fname: 'Right Pinky' },
+      { code: '-', label: '-', sh: '_', inscript: '-', rem: '-', finger: 'f-rp', fname: 'Right Pinky' },
+    ],
+    [
+      { code: 'q', label: 'Q', inscript: 'ौ', rem: 'ु', finger: 'f-lp', fname: 'Left Pinky' },
+      { code: 'w', label: 'W', inscript: 'ै', rem: 'ू', finger: 'f-lr', fname: 'Left Ring' },
+      { code: 'e', label: 'E', inscript: 'ा', rem: 'म', finger: 'f-lm', fname: 'Left Middle' },
+      { code: 'r', label: 'R', inscript: 'ी', rem: 'त', finger: 'f-li', fname: 'Left Index' },
+      { code: 't', label: 'T', inscript: 'ू', rem: 'ज', finger: 'f-li', fname: 'Left Index' },
+      { code: 'y', label: 'Y', inscript: 'ब', rem: 'ल', finger: 'f-ri', fname: 'Right Index' },
+      { code: 'u', label: 'U', inscript: 'ह', rem: 'न', finger: 'f-ri', fname: 'Right Index' },
+      { code: 'i', label: 'I', inscript: 'ग', rem: 'प', finger: 'f-rm', fname: 'Right Middle' },
+      { code: 'o', label: 'O', inscript: 'द', rem: 'व', finger: 'f-rr', fname: 'Right Ring' },
+      { code: 'p', label: 'P', inscript: 'ज', rem: 'च', finger: 'f-rp', fname: 'Right Pinky' },
+    ],
+    [
+      { code: 'a', label: 'A', inscript: 'ो', rem: 'ं', finger: 'f-lp', fname: 'Left Pinky' },
+      { code: 's', label: 'S', inscript: 'े', rem: 'े', finger: 'f-lr', fname: 'Left Ring' },
+      { code: 'd', label: 'D', inscript: '्', rem: 'क', finger: 'f-lm', fname: 'Left Middle' },
+      { code: 'f', label: 'F', inscript: 'ि', rem: 'ि', finger: 'f-li', fname: 'Left Index' },
+      { code: 'g', label: 'G', inscript: 'ु', rem: 'ह', finger: 'f-li', fname: 'Left Index' },
+      { code: 'h', label: 'H', inscript: 'प', rem: 'ी', finger: 'f-ri', fname: 'Right Index' },
+      { code: 'j', label: 'J', inscript: 'र', rem: 'र', finger: 'f-ri', fname: 'Right Index' },
+      { code: 'k', label: 'K', inscript: 'क', rem: 'ा', finger: 'f-rm', fname: 'Right Middle' },
+      { code: 'l', label: 'L', inscript: 'त', rem: 'स', finger: 'f-rr', fname: 'Right Ring' },
+      { code: ';', label: ';', sh: ':', inscript: 'च', rem: 'य', finger: 'f-rp', fname: 'Right Pinky' },
+      { code: "'", label: "'", sh: '"', inscript: 'ट', rem: 'श', finger: 'f-rp', fname: 'Right Pinky' },
+    ],
+    [
+      { code: 'SHIFT_L', label: 'Shift', wide: 'wide-shift', finger: 'f-lp', fname: 'Left Pinky' },
+      { code: 'z', label: 'Z', inscript: 'ॉ', rem: '्र', finger: 'f-lp', fname: 'Left Pinky' },
+      { code: 'x', label: 'X', inscript: 'ं', rem: 'ग', finger: 'f-lr', fname: 'Left Ring' },
+      { code: 'c', label: 'C', inscript: 'म', rem: 'ब', finger: 'f-lm', fname: 'Left Middle' },
+      { code: 'v', label: 'V', inscript: 'न', rem: 'अ', finger: 'f-li', fname: 'Left Index' },
+      { code: 'b', label: 'B', inscript: 'व', rem: 'इ', finger: 'f-li', fname: 'Left Index' },
+      { code: 'n', label: 'N', inscript: 'ल', rem: 'द', finger: 'f-ri', fname: 'Right Index' },
+      { code: 'm', label: 'M', inscript: 'स', rem: 'उ', finger: 'f-ri', fname: 'Right Index' },
+      { code: ',', label: ',', sh: '<', inscript: ',', rem: 'ए', finger: 'f-rm', fname: 'Right Middle' },
+      { code: '.', label: '.', sh: '>', inscript: '.', rem: 'ण', finger: 'f-rr', fname: 'Right Ring' },
+      { code: '/', label: '/', sh: '?', inscript: 'य', rem: 'ध', finger: 'f-rp', fname: 'Right Pinky' },
+      { code: 'SHIFT_R', label: 'Shift', wide: 'wide-shift', finger: 'f-rp', fname: 'Right Pinky' },
+    ],
+    [
+      { code: ' ', label: 'Spacebar', wide: 'wide-space', finger: 'f-th', fname: 'Thumb' },
+    ],
+  ];
+
+  // Reverse Hindi character lookup to highlight key + finger on the guide
+  const HI_EXTRA_MAP = {
+    inscript: {
+      'ओ': ['a', true], 'ए': ['s', true], 'अ': ['d', true], 'इ': ['f', true], 'उ': ['g', true],
+      'फ': ['h', true], 'ख': ['k', true], 'थ': ['l', true], 'छ': [';', true], 'ठ': ["'", true],
+      'औ': ['q', true], 'ऐ': ['w', true], 'आ': ['e', true], 'ई': ['r', true], 'ऊ': ['t', true],
+      'भ': ['y', true], 'ङ': ['u', true], 'घ': ['i', true], 'ध': ['o', true], 'झ': ['p', true],
+      'ण': ['c', true], 'श': ['m', true], '।': ['.', true], 'ँ': ['x', true], '़': [']', false],
+    },
+    remington: {
+      'ै': ['s', true], 'फ': ['q', true], 'ट': ['v', true], 'ठ': ['b', true], 'छ': ['n', true],
+      'ड': ['m', true], 'ढ': [',', true], 'झ': ['.', true], 'घ': ['/', true], 'आ': ['k', false],
+      'ई': ['h', false], 'ऊ': ['w', false], 'ऐ': [',', false], 'ओ': ['k', false], 'औ': ['k', false],
+      '।': ['a', true],
+    },
+  };
+
+  function findKeyDescriptor(char) {
+    if (!char) return { code: '', shift: false, fname: '' };
+    if (char === ' ') return { code: ' ', shift: false, fname: 'Thumb' };
+
+    const layout = saveData.settings.hindiLayout;
+    if (saveData.settings.lang === 'hi') {
+      if (HI_EXTRA_MAP[layout] && HI_EXTRA_MAP[layout][char]) {
+        const [code, shift] = HI_EXTRA_MAP[layout][char];
+        const keyObj = findFlatKey(code);
+        return { code, shift, fname: keyObj ? keyObj.fname : '' };
+      }
+      for (const row of KB_ROWS_DATA) {
+        for (const k of row) {
+          const glyph = layout === 'inscript' ? k.inscript : k.rem;
+          if (glyph === char) return { code: k.code, shift: false, fname: k.fname };
+        }
+      }
+    }
+
+    const lower = char.toLowerCase();
+    for (const row of KB_ROWS_DATA) {
+      for (const k of row) {
+        if (k.code === lower) {
+          const needsShift = char !== lower && /^[A-Z]$/.test(char);
+          return { code: k.code, shift: needsShift, fname: k.fname };
+        }
+        if (k.sh === char) {
+          return { code: k.code, shift: true, fname: k.fname };
+        }
+      }
+    }
+    return { code: '', shift: false, fname: '' };
+  }
+
+  function findFlatKey(code) {
+    for (const row of KB_ROWS_DATA) {
+      for (const k of row) {
+        if (k.code === code) return k;
+      }
+    }
+    return null;
+  }
+
+  function renderKeyboardGuide(nextChar) {
+    const wrap = document.getElementById('kb-guide-wrap');
+    wrap.classList.toggle('hidden', !saveData.settings.showKeyboard);
+    if (!saveData.settings.showKeyboard) return;
+
+    const desc = findKeyDescriptor(nextChar);
+    const isHi = saveData.settings.lang === 'hi';
+    const layout = saveData.settings.hindiLayout;
+
+    const fingerHintEl = document.getElementById('dock-finger-hint');
+    if (desc.fname) {
+      fingerHintEl.textContent = desc.shift
+        ? `Finger: ${desc.fname} + Shift`
+        : `Finger: ${desc.fname}`;
+    } else {
+      fingerHintEl.textContent = 'Type highlighted character';
+    }
+
+    const rowsEl = document.getElementById('kb-rows');
+    rowsEl.innerHTML = '';
+
+    KB_ROWS_DATA.forEach((row) => {
+      const rowDiv = document.createElement('div');
+      rowDiv.className = 'kb-row';
+
+      row.forEach((k) => {
+        const keyDiv = document.createElement('div');
+        keyDiv.className = `kb-key ${k.finger} ${k.wide || ''}`;
+
+        const isNext = desc.code === k.code;
+        const isShiftGlow = desc.shift && (k.code === 'SHIFT_L' || k.code === 'SHIFT_R');
+        if (isNext) keyDiv.classList.add('kb-next');
+        else if (isShiftGlow) keyDiv.classList.add('kb-shift-needed');
+
+        const hiGlyph = isHi ? (layout === 'inscript' ? k.inscript : k.rem) : '';
+        if (hiGlyph && k.code.length === 1 && k.code !== ' ') {
+          keyDiv.innerHTML = `<span>${k.label}</span><span class="k-sub">${hiGlyph}</span>`;
+        } else {
+          keyDiv.innerHTML = `<span>${k.label}</span>`;
+        }
+        rowDiv.appendChild(keyDiv);
+      });
+      rowsEl.appendChild(rowDiv);
+    });
+  }
+
+  /* ==========================================================================
+     SECTION E: WEB AUDIO API SOUND PACKS & 10 WORLD MUSIC LOOPS
+     ========================================================================== */
+  const SoundSystem = (function () {
+    let ctx = null;
+    let musicTimer = null;
+    let stepIdx = 0;
+    let unlocked = false;
+    let quickMuted = false;
+
+    const WORLD_MELODIES = {
+      garden:   [261.6, 329.6, 392.0, 523.3, 392.0, 329.6, 293.7, 349.2],
+      orchard:  [293.7, 370.0, 440.0, 587.3, 440.0, 370.0, 329.6, 392.0],
+      space:    [220.0, 261.6, 329.6, 440.0, 392.0, 329.6, 246.9, 293.7],
+      combat:   [196.0, 246.9, 293.7, 392.0, 329.6, 293.7, 246.9, 220.0],
+      turbo:    [329.6, 392.0, 493.9, 659.3, 493.9, 392.0, 370.0, 440.0],
+      heist:    [174.6, 207.7, 261.6, 311.1, 261.6, 207.7, 196.0, 246.9],
+      ninja:    [220.0, 261.6, 329.6, 349.2, 523.3, 349.2, 329.6, 261.6],
+      scifi:    [246.9, 311.1, 370.0, 493.9, 370.0, 311.1, 277.2, 329.6],
+      treasure: [261.6, 311.1, 392.0, 466.2, 392.0, 311.1, 293.7, 349.2],
+      master:   [261.6, 329.6, 392.0, 523.3, 659.3, 523.3, 392.0, 493.9],
+    };
+
+    const PACK_TIMBRE = {
+      garden:   { keyWave: 'sine',     baseFreq: 540, hitWave: 'triangle' },
+      orchard:  { keyWave: 'triangle', baseFreq: 580, hitWave: 'sine' },
+      space:    { keyWave: 'triangle', baseFreq: 660, hitWave: 'sawtooth' },
+      combat:   { keyWave: 'square',   baseFreq: 480, hitWave: 'sawtooth' },
+      turbo:    { keyWave: 'sawtooth', baseFreq: 620, hitWave: 'triangle' },
+      heist:    { keyWave: 'sine',     baseFreq: 720, hitWave: 'square' },
+      ninja:    { keyWave: 'triangle', baseFreq: 760, hitWave: 'sawtooth' },
+      scifi:    { keyWave: 'sine',     baseFreq: 800, hitWave: 'sawtooth' },
+      treasure: { keyWave: 'triangle', baseFreq: 560, hitWave: 'triangle' },
+      master:   { keyWave: 'triangle', baseFreq: 680, hitWave: 'sawtooth' },
+    };
+
+    function ensure() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+
+    function unlock() {
+      unlocked = true;
+      ensure();
+      syncMusic();
+    }
+
+    function sfxScale() {
+      if (quickMuted || !saveData.settings.sfxOn) return 0;
+      return (saveData.settings.sfxVol / 100) * 0.28; // Loud, punchy, safe peak
+    }
+
+    function tone(freq, dur, wave, gainMul, delay, slideTo) {
+      const vol = sfxScale() * gainMul;
+      if (vol <= 0.001) return;
+      const c = ensure();
+      if (!c) return;
+      try {
+        const t = c.currentTime + (delay || 0);
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = wave || 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      } catch (e) {}
+    }
+
+    function syncMusic() {
+      const active =
+        unlocked &&
+        !quickMuted &&
+        saveData.settings.musicOn &&
+        saveData.settings.musicVol > 0 &&
+        game.screen === 'play' &&
+        !game.paused &&
+        !game.finished;
+
+      if (active && !musicTimer) {
+        musicTimer = window.setInterval(() => {
+          const c = ensure();
+          if (!c || !game.level) return;
+          const pack = game.level.soundPack || 'garden';
+          const notes = WORLD_MELODIES[pack] || WORLD_MELODIES.garden;
+          const vol = (saveData.settings.musicVol / 100) * 0.055;
+          if (vol <= 0.001) return;
+          try {
+            const t = c.currentTime;
+            const osc = c.createOscillator();
+            const g = c.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(notes[stepIdx % notes.length], t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+            osc.connect(g);
+            g.connect(c.destination);
+            osc.start(t);
+            osc.stop(t + 0.3);
+            stepIdx++;
+          } catch (e) {}
+        }, 320);
+      } else if (!active && musicTimer) {
+        window.clearInterval(musicTimer);
+        musicTimer = null;
+      }
+    }
+
+    return {
+      unlock,
+      syncMusic,
+      isMuted: () => quickMuted,
+      toggleMute: () => {
+        quickMuted = !quickMuted;
+        syncMusic();
+        return quickMuted;
+      },
+      tap: () => tone(620, 0.05, 'sine', 0.45),
+      correctKey: (pack, combo) => {
+        const tm = PACK_TIMBRE[pack] || PACK_TIMBRE.garden;
+        const pitchBoost = Math.min(340, combo * 14);
+        tone(tm.baseFreq + pitchBoost, 0.075, tm.keyWave, 0.72, 0, tm.baseFreq + pitchBoost + 140);
+      },
+      wrongKey: (pack) => {
+        tone(175, 0.16, 'sawtooth', 0.85, 0, 95);
+        tone(130, 0.20, 'square', 0.65, 0.08, 70);
+      },
+      itemComplete: (pack, style) => {
+        const tm = PACK_TIMBRE[pack] || PACK_TIMBRE.garden;
+        if (style === 'Ninja Slash') {
+          tone(920, 0.08, 'sawtooth', 0.7, 0, 260);
+          tone(1300, 0.1, 'triangle', 0.8, 0.04, 680);
+        } else if (style === 'Bank Heist' || style === 'Lock Breaker') {
+          tone(880, 0.06, 'square', 0.6, 0);
+          tone(1320, 0.12, 'triangle', 0.85, 0.06);
+        } else if (style === 'Space Defender' || pack === 'space') {
+          tone(1280, 0.13, 'sawtooth', 0.7, 0, 240);
+          tone(340, 0.14, 'triangle', 0.85, 0.05, 880);
+        } else {
+          tone(523.3, 0.09, tm.hitWave, 0.7, 0);
+          tone(784.0, 0.13, 'triangle', 0.9, 0.06, 1046.5);
+        }
+      },
+      bossRoar: () => {
+        tone(150, 0.35, 'sawtooth', 0.9, 0, 75);
+        tone(110, 0.4, 'square', 0.75, 0.08, 60);
+      },
+      starPop: (idx) => {
+        const freqs = [587.3, 784.0, 1046.5];
+        tone(freqs[idx] || 880, 0.18, 'triangle', 0.95, 0);
+      },
+      levelClear: () => {
+        [523.3, 659.3, 784.0, 1046.5, 784.0, 1046.5].forEach((f, i) => {
+          tone(f, i === 5 ? 0.38 : 0.14, 'triangle', 0.9, i * 0.1);
+        });
+      },
+      gameOver: () => {
+        [392.0, 349.2, 311.1, 246.9].forEach((f, i) => {
+          tone(f, i === 3 ? 0.45 : 0.18, 'sawtooth', 0.72, i * 0.16);
+        });
+      },
+      finalFanfare: () => {
+        [523.3, 659.3, 784.0, 1046.5, 1318.5, 1568.0, 2093.0].forEach((f, i) => {
+          tone(f, i === 6 ? 0.5 : 0.16, 'triangle', 0.95, i * 0.09);
+        });
+      },
+    };
+  })();
+
+  /* ==========================================================================
+     SECTION F: CARTOON INLINE SVG HELPERS (Menu / Map / Boss Celebration)
+     ========================================================================== */
+  function buildJeebaSVG(outfitKey, weaponKey) {
+    const o = HERO_OUTFITS[outfitKey] || HERO_OUTFITS.indigo;
+    let wArt = '';
+    if (weaponKey === 'sword') {
+      wArt = `<g transform="translate(76,42) rotate(18)">
+        <rect x="-3" y="14" width="6" height="12" rx="2" fill="#8d5524" stroke="#1b1f3b" stroke-width="2.5"/>
+        <rect x="-8" y="10" width="16" height="5" rx="2.5" fill="${o.accent}" stroke="#1b1f3b" stroke-width="2.2"/>
+        <polygon points="0,-16 6,10 -6,10" fill="#74c0fc" stroke="#1b1f3b" stroke-width="2.5"/>
+      </g>`;
+    } else if (weaponKey === 'staff') {
+      wArt = `<g transform="translate(79,44) rotate(10)">
+        <rect x="-3" y="-4" width="6" height="34" rx="3" fill="#8d5524" stroke="#1b1f3b" stroke-width="2.5"/>
+        <circle cx="0" cy="-9" r="9" fill="#9775fa" stroke="#1b1f3b" stroke-width="2.5"/>
+        <circle cx="-2" cy="-11" r="3" fill="#fff3bf"/>
+      </g>`;
+    } else if (weaponKey === 'laser') {
+      wArt = `<g transform="translate(72,56)">
+        <rect x="-4" y="-6" width="22" height="12" rx="5" fill="#ff6b6b" stroke="#1b1f3b" stroke-width="2.5"/>
+        <circle cx="16" cy="0" r="3.5" fill="#ffd43b" stroke="#1b1f3b" stroke-width="2"/>
+      </g>`;
+    } else {
+      wArt = `<circle cx="79" cy="58" r="10" fill="#ff5964" stroke="#1b1f3b" stroke-width="2.5"/>`;
+    }
+
+    return `<svg viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M34 48 C12 54 9 74 16 86 C28 84 39 80 45 72 Z" fill="${o.cape}" stroke="#1b1f3b" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="37" y="75" width="10" height="16" rx="5" fill="${o.belt}" stroke="#1b1f3b" stroke-width="3"/>
+      <rect x="53" y="75" width="10" height="16" rx="5" fill="${o.belt}" stroke="#1b1f3b" stroke-width="3"/>
+      <rect x="33" y="48" width="34" height="32" rx="14" fill="${o.suit}" stroke="#1b1f3b" stroke-width="3"/>
+      <circle cx="50" cy="62" r="8.5" fill="${o.accent}" stroke="#1b1f3b" stroke-width="2.2"/>
+      <text x="50" y="66.5" text-anchor="middle" font-size="12" font-weight="900" fill="#1b1f3b">J</text>
+      <circle cx="31" cy="60" r="6" fill="#ffd7b5" stroke="#1b1f3b" stroke-width="2.5"/>
+      <circle cx="70" cy="60" r="6" fill="#ffd7b5" stroke="#1b1f3b" stroke-width="2.5"/>
+      <circle cx="50" cy="32" r="20" fill="#ffd7b5" stroke="#1b1f3b" stroke-width="3"/>
+      <path d="M30 30 C30 14 70 14 70 30 C64 23 36 23 30 30 Z" fill="${o.cape}" stroke="#1b1f3b" stroke-width="3"/>
+      <path d="M46 12 L52 4 L55 14 Z" fill="${o.accent}" stroke="#1b1f3b" stroke-width="2.5"/>
+      <circle cx="43" cy="33" r="3.2" fill="#1b1f3b"/>
+      <circle cx="57" cy="33" r="3.2" fill="#1b1f3b"/>
+      <circle cx="44" cy="32" r="1.1" fill="#ffffff"/>
+      <circle cx="58" cy="32" r="1.1" fill="#ffffff"/>
+      <path d="M44 40 Q50 45 56 40" fill="none" stroke="#1b1f3b" stroke-width="2.5" stroke-linecap="round"/>
+      ${wArt}
+    </svg>`;
+  }
+
+  /* ==========================================================================
+     SECTION G: 60FPS CANVAS GAME ENGINES (All 20 Reusable Styles + Themes)
+     ========================================================================== */
+  const game = {
+    screen: 'menu',
+    prevScreen: 'menu',
+    selectedWorldId: 1,
+    level: null,
+    items: [],
+    itemIndex: 0,
+    charIndex: 0,
+    hearts: 3,
+    combo: 0,
+    maxCombo: 0,
+    totalKeys: 0,
+    correctKeys: 0,
+    startTime: 0,
+    elapsedPausedMs: 0,
+    pauseStartedAt: 0,
+    paused: false,
+    finished: false,
+    rafId: null,
+    lastFrameMs: 0,
+    scrollOffset: 0,
+    heroActionTimer: 0,
+    heroHurtTimer: 0,
+    bossHp: 100,
+    bossMaxHp: 100,
+    bossPhase: 1,
+    // Active animated sprites on canvas
+    entities: [],
+    particles: [],
+    projectiles: [],
+    floats: [],
+    slashTrails: [],
+  };
+
+  const canvas = document.getElementById('game-canvas');
+  const ctx2d = canvas.getContext('2d');
+
+  function resizeCanvas() {
+    const stage = document.getElementById('arena-stage');
+    if (!stage) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(320, stage.clientWidth);
+    const h = Math.max(200, stage.clientHeight);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener('resize', () => {
+    if (game.screen === 'play') resizeCanvas();
+  });
+
+  // Theme color tweaks per level so even repeated styles feel visually fresh
+  function getThemePalette(level) {
+    const w = WORLDS[level.world - 1];
+    const hueShift = (level.id * 29) % 360;
+    const customMap = {
+      'volcano-ember': { sky1: '#4a0e0e', sky2: '#d9480f', ground: '#3b1507', accent: '#ffd43b' },
+      'ice-crystal':   { sky1: '#74c0fc', sky2: '#e7f5ff', ground: '#a5d8ff', accent: '#1864ab' },
+      'thunder-sky':   { sky1: '#1e1b4b', sky2: '#4338ca', ground: '#111827', accent: '#fde047' },
+      'night-city':    { sky1: '#0f172a', sky2: '#312e81', ground: '#1e293b', accent: '#38bdf8' },
+      'canyon-sand':   { sky1: '#ff922b', sky2: '#ffe8cc', ground: '#d97706', accent: '#7c2d12' },
+      'alpine-snow':   { sky1: '#a5d8ff', sky2: '#ffffff', ground: '#e2e8f0', accent: '#2563eb' },
+      'police-highway':{ sky1: '#090d16', sky2: '#1e293b', ground: '#334155', accent: '#ef4444' },
+      'cherry-duel':   { sky1: '#ffafcc', sky2: '#ffe5ec', ground: '#6d597a', accent: '#ff006e' },
+      'midnight-roof': { sky1: '#0d1321', sky2: '#1d2d44', ground: '#0b090a', accent: '#f77f00' },
+      'ember-scroll':  { sky1: '#590d22', sky2: '#c9184a', ground: '#2b0912', accent: '#ffb703' },
+      'ocean-speedboat':{ sky1: '#38bdf8', sky2: '#bae6fd', ground: '#0284c7', accent: '#fef08a' },
+      'sugar-keep':    { sky1: '#ffc8dd', sky2: '#fff0f6', ground: '#ff8fab', accent: '#7209b7' },
+      'rainy-garden':  { sky1: '#4a7c9b', sky2: '#a8d0e6', ground: '#2d936c', accent: '#ffd166' },
+      'neon-blitz':    { sky1: '#0f0c29', sky2: '#302b63', ground: '#24243e', accent: '#00f5d4' },
+    };
+    return customMap[level.theme] || {
+      sky1: w.sky1,
+      sky2: w.sky2,
+      ground: w.ground,
+      accent: w.accent,
+      hue: hueShift,
+    };
+  }
+
+  function spawnBurst(x, y, color, count) {
+    const n = count || 12;
+    for (let i = 0; i < n; i++) {
+      const ang = (Math.PI * 2 * i) / n + Math.random() * 0.4;
+      const spd = 80 + Math.random() * 190;
+      game.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        r: 4 + Math.random() * 5,
+        color: i % 2 === 0 ? color : '#ffd43b',
+        life: 0.55,
+        maxLife: 0.55,
+      });
+    }
+  }
+
+  function spawnFloatText(x, y, text, color) {
+    game.floats.push({ x, y, text, color: color || '#ffd43b', life: 0.85, maxLife: 0.85 });
+  }
+
+  function spawnCurrentEntity() {
+    if (!game.level || game.itemIndex >= game.items.length) return;
+    const text = game.items[game.itemIndex];
+    const stage = document.getElementById('arena-stage');
+    const W = stage ? stage.clientWidth : 900;
+    const H = stage ? stage.clientHeight : 320;
+    const style = game.level.style;
+    const diffMul = saveData.settings.difficulty === 'easy' ? 0.72 : (saveData.settings.difficulty === 'hard' ? 1.28 : 1.0);
+    const speedBase = game.level.speed * diffMul;
+
+    game.entities = [];
+
+    if (['Falling Words', 'Fruit Catch', 'Bubble Pop', 'Balloon Pop', 'Ninja Slash'].includes(style)) {
+      const isRising = style === 'Bubble Pop' || style === 'Balloon Pop';
+      const isArc = style === 'Ninja Slash';
+      const startX = W * (0.28 + Math.random() * 0.46);
+      const startY = isRising ? H - 40 : (isArc ? H - 20 : 28);
+      game.entities.push({
+        kind: style,
+        text,
+        x: startX,
+        y: startY,
+        vx: isArc ? (Math.random() < 0.5 ? 55 : -55) : 0,
+        vy: isRising ? -(26 * speedBase) : (isArc ? -(140 + speedBase * 20) : (26 * speedBase)),
+        radius: 36,
+        hue: (game.itemIndex * 57 + game.level.id * 31) % 360,
+        spin: 0,
+      });
+    } else if (['Monster Fight', 'Space Defender', 'Ghost Hunt', 'Boss Battle', 'Zombie Run'].includes(style)) {
+      const isBoss = style === 'Boss Battle';
+      game.entities.push({
+        kind: style,
+        text,
+        x: isBoss ? W * 0.78 : W * 0.84,
+        y: H * 0.66,
+        vx: -(isBoss ? 14 * speedBase : 28 * speedBase),
+        vy: 0,
+        isBoss,
+        hue: (game.level.id * 47 + game.itemIndex * 33) % 360,
+      });
+    } else {
+      // Progression styles (Racing, Train Dash, Rocket Launch, Bridge Builder, Bank Heist, Lock Breaker, Cooking Rush, Treasure Hunt, Candy Match, Underwater Dive, Letter Garden)
+      game.entities.push({
+        kind: style,
+        text,
+        x: W * 0.56,
+        y: H * 0.52,
+        vx: 0,
+        vy: 0,
+        hue: (game.itemIndex * 63 + game.level.id * 19) % 360,
+      });
+    }
+  }
+
+  function triggerStyleHitVisual(wasCorrectItem) {
+    const stage = document.getElementById('arena-stage');
+    const W = stage ? stage.clientWidth : 900;
+    const H = stage ? stage.clientHeight : 320;
+    const style = game.level.style;
+    const ent = game.entities[0];
+    const tx = ent ? ent.x : W * 0.65;
+    const ty = ent ? ent.y : H * 0.55;
+
+    game.heroActionTimer = 0.25;
+
+    if (wasCorrectItem) {
+      if (style === 'Ninja Slash') {
+        game.slashTrails.push({ x1: tx - 70, y1: ty + 50, x2: tx + 70, y2: ty - 50, life: 0.26, color: '#38bdf8' });
+      } else if (['Monster Fight', 'Space Defender', 'Ghost Hunt', 'Boss Battle'].includes(style)) {
+        game.projectiles.push({
+          x1: W * 0.18, y1: H * 0.62,
+          x2: tx, y2: ty,
+          color: saveData.settings.weapon === 'laser' ? '#ff5964' : '#ffd43b',
+          life: 0.22,
+        });
+      }
+      spawnBurst(tx, ty, '#4ce08a', 16);
+      spawnFloatText(tx, ty - 28, game.combo >= 3 ? `NICE ×${game.combo}!` : 'HIT!', '#ffd43b');
+    } else {
+      spawnBurst(tx, ty, '#74c0fc', 4);
+    }
+  }
+
+  // Drawing helpers for cartoon canvas sprites
+  function drawCartoonHero(x, y, scale, hurt, outfitKey, weaponKey) {
+    const o = HERO_OUTFITS[outfitKey] || HERO_OUTFITS.indigo;
+    ctx2d.save();
+    ctx2d.translate(x, y);
+    ctx2d.scale(scale, scale);
+    if (hurt > 0) ctx2d.translate(-6, 0);
+
+    // Cape
+    ctx2d.fillStyle = o.cape;
+    ctx2d.strokeStyle = '#1b1f3b';
+    ctx2d.lineWidth = 3;
+    ctx2d.beginPath();
+    ctx2d.moveTo(-10, -14);
+    ctx2d.quadraticCurveTo(-36, 4, -26, 26);
+    ctx2d.lineTo(-4, 16);
+    ctx2d.closePath();
+    ctx2d.fill();
+    ctx2d.stroke();
+
+    // Body
+    ctx2d.fillStyle = hurt > 0 ? '#ff6b6b' : o.suit;
+    ctx2d.beginPath();
+    ctx2d.roundRect(-15, -12, 30, 30, 12);
+    ctx2d.fill();
+    ctx2d.stroke();
+
+    // Emblem
+    ctx2d.fillStyle = o.accent;
+    ctx2d.beginPath();
+    ctx2d.arc(0, 2, 7.5, 0, Math.PI * 2);
+    ctx2d.fill();
+    ctx2d.stroke();
+
+    // Head
+    ctx2d.fillStyle = '#ffd7b5';
+    ctx2d.beginPath();
+    ctx2d.arc(0, -28, 17, 0, Math.PI * 2);
+    ctx2d.fill();
+    ctx2d.stroke();
+
+    // Hood / Helmet
+    ctx2d.fillStyle = o.cape;
+    ctx2d.beginPath();
+    ctx2d.arc(0, -30, 17, Math.PI, Math.PI * 2);
+    ctx2d.closePath();
+    ctx2d.fill();
+    ctx2d.stroke();
+
+    // Eyes
+    ctx2d.fillStyle = '#1b1f3b';
+    ctx2d.beginPath();
+    ctx2d.arc(-5, -27, 2.7, 0, Math.PI * 2);
+    ctx2d.arc(6, -27, 2.7, 0, Math.PI * 2);
+    ctx2d.fill();
+
+    // Weapon
+    if (weaponKey === 'sword') {
+      ctx2d.save();
+      ctx2d.translate(22, -6);
+      ctx2d.rotate(game.heroActionTimer > 0 ? 0.9 : 0.25);
+      ctx2d.fillStyle = '#74c0fc';
+      ctx2d.beginPath();
+      ctx2d.moveTo(0, -26);
+      ctx2d.lineTo(6, 4);
+      ctx2d.lineTo(-6, 4);
+      ctx2d.closePath();
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.restore();
+    } else if (weaponKey === 'staff') {
+      ctx2d.fillStyle = '#8d5524';
+      ctx2d.fillRect(19, -20, 5, 36);
+      ctx2d.fillStyle = '#b197fc';
+      ctx2d.beginPath();
+      ctx2d.arc(21.5, -24, 8, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+    } else if (weaponKey === 'laser') {
+      ctx2d.fillStyle = '#ff6b6b';
+      ctx2d.fillRect(15, -8, 18, 10);
+      ctx2d.strokeRect(15, -8, 18, 10);
+    } else {
+      ctx2d.fillStyle = '#ff5964';
+      ctx2d.beginPath();
+      ctx2d.arc(24, -2, 9, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+    }
+    ctx2d.restore();
+  }
+
+  function drawMonsterOrEnemy(ent, W, H) {
+    const color = `hsl(${ent.hue}, 78%, 62%)`;
+    const x = ent.x;
+    const y = ent.y;
+    const bob = Math.sin(performance.now() * 0.008) * 5;
+
+    ctx2d.save();
+    ctx2d.translate(x, y + bob);
+    ctx2d.strokeStyle = '#1b1f3b';
+    ctx2d.lineWidth = 3;
+
+    if (ent.isBoss) {
+      const isFinalBoss = game.level && game.level.id === 100;
+      const isNinjaBoss = game.level && game.level.id === 70;
+      const isRush1 = game.level && game.level.id === 95;
+      const isRush2 = game.level && game.level.id === 97;
+      const phaseNum = isFinalBoss
+        ? Math.min(3, Math.floor((game.itemIndex / Math.max(1, game.items.length)) * 3) + 1)
+        : (isRush1 ? Math.min(3, Math.floor((game.itemIndex / Math.max(1, game.items.length)) * 3) + 1) : 1);
+      const bossHue = isRush1 || isRush2 ? (ent.hue + phaseNum * 95) % 360 : ent.hue;
+      const bossColor = isFinalBoss ? '#7c3aed' : (isNinjaBoss ? '#1e293b' : `hsl(${bossHue}, 78%, 60%)`);
+
+      // Final Boss Aura
+      if (isFinalBoss) {
+        ctx2d.fillStyle = `rgba(255, 212, 59, ${0.22 + 0.1 * Math.sin(performance.now() * 0.008)})`;
+        ctx2d.beginPath();
+        ctx2d.arc(0, -14, 70, 0, Math.PI * 2);
+        ctx2d.fill();
+      }
+
+      // Giant Boss Body
+      ctx2d.fillStyle = bossColor;
+      ctx2d.beginPath();
+      ctx2d.roundRect(-48, -56, 96, 84, 28);
+      ctx2d.fill();
+      ctx2d.stroke();
+
+      if (isNinjaBoss) {
+        // Ninja headband + scarf tails
+        ctx2d.fillStyle = '#e03131';
+        ctx2d.fillRect(-48, -42, 96, 12);
+        ctx2d.strokeRect(-48, -42, 96, 12);
+        ctx2d.beginPath();
+        ctx2d.moveTo(48, -36);
+        ctx2d.lineTo(72, -46);
+        ctx2d.lineTo(66, -28);
+        ctx2d.closePath();
+        ctx2d.fill();
+        ctx2d.stroke();
+      } else {
+        // Crown
+        ctx2d.fillStyle = '#ffd43b';
+        ctx2d.beginPath();
+        ctx2d.moveTo(-28, -56);
+        ctx2d.lineTo(-18, -78);
+        ctx2d.lineTo(-4, -62);
+        ctx2d.lineTo(0, -84);
+        ctx2d.lineTo(4, -62);
+        ctx2d.lineTo(18, -78);
+        ctx2d.lineTo(28, -56);
+        ctx2d.closePath();
+        ctx2d.fill();
+        ctx2d.stroke();
+      }
+
+      // Eyes
+      ctx2d.fillStyle = '#ffffff';
+      ctx2d.beginPath();
+      ctx2d.arc(-18, -22, 10, 0, Math.PI * 2);
+      ctx2d.arc(18, -22, 10, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.fillStyle = isFinalBoss ? '#ffd43b' : '#ff4d6d';
+      ctx2d.beginPath();
+      ctx2d.arc(-19, -22, 4.5, 0, Math.PI * 2);
+      ctx2d.arc(17, -22, 4.5, 0, Math.PI * 2);
+      ctx2d.fill();
+
+      // Boss HP Bar
+      const ratio = Math.max(0, game.bossHp / game.bossMaxHp);
+      ctx2d.fillStyle = '#ffffff';
+      ctx2d.fillRect(-52, -104, 104, 14);
+      ctx2d.strokeRect(-52, -104, 104, 14);
+      ctx2d.fillStyle = '#ff5964';
+      ctx2d.fillRect(-49, -101, 98 * ratio, 8);
+
+      if (isFinalBoss || isRush1) {
+        ctx2d.font = '900 12px sans-serif';
+        ctx2d.fillStyle = '#ffd43b';
+        ctx2d.textAlign = 'center';
+        ctx2d.fillText(isFinalBoss ? `PHASE ${phaseNum}/3` : `BOSS ${phaseNum}/3`, 0, -112);
+      }
+    } else if (ent.kind === 'Ghost Hunt') {
+      // Translucent cartoon ghost with wavy hem
+      ctx2d.fillStyle = 'rgba(241, 245, 249, 0.92)';
+      ctx2d.beginPath();
+      ctx2d.arc(0, -14, 28, Math.PI, 0);
+      ctx2d.lineTo(28, 22);
+      ctx2d.lineTo(14, 12);
+      ctx2d.lineTo(0, 24);
+      ctx2d.lineTo(-14, 12);
+      ctx2d.lineTo(-28, 22);
+      ctx2d.closePath();
+      ctx2d.fill();
+      ctx2d.stroke();
+
+      ctx2d.fillStyle = '#38bdf8';
+      ctx2d.beginPath();
+      ctx2d.arc(-10, -14, 5.5, 0, Math.PI * 2);
+      ctx2d.arc(10, -14, 5.5, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.fillStyle = '#1b1f3b';
+      ctx2d.beginPath();
+      ctx2d.ellipse(0, -2, 5, 6.5, 0, 0, Math.PI * 2);
+      ctx2d.fill();
+    } else if (ent.kind === 'Zombie Run') {
+      // Comical cartoon green zombie
+      ctx2d.fillStyle = '#65a30d';
+      ctx2d.beginPath();
+      ctx2d.roundRect(-24, -44, 48, 44, 16);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.fillStyle = '#4d7c0f';
+      ctx2d.fillRect(-38, -8, 20, 10);
+      ctx2d.strokeRect(-38, -8, 20, 10);
+      ctx2d.fillStyle = '#fef08a';
+      ctx2d.beginPath();
+      ctx2d.arc(-10, -24, 6, 0, Math.PI * 2);
+      ctx2d.arc(10, -24, 5, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.fillStyle = '#1b1f3b';
+      ctx2d.beginPath();
+      ctx2d.arc(-11, -24, 2.5, 0, Math.PI * 2);
+      ctx2d.arc(9, -24, 2.5, 0, Math.PI * 2);
+      ctx2d.fill();
+    } else if (ent.kind === 'Space Defender') {
+      // Alien UFO saucer
+      ctx2d.fillStyle = '#a5f3fc';
+      ctx2d.beginPath();
+      ctx2d.arc(0, -14, 18, Math.PI, 0);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.fillStyle = color;
+      ctx2d.beginPath();
+      ctx2d.ellipse(0, -6, 36, 13, 0, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.fillStyle = '#ffd43b';
+      [-18, 0, 18].forEach((dx) => {
+        ctx2d.beginPath();
+        ctx2d.arc(dx, -6, 3.5, 0, Math.PI * 2);
+        ctx2d.fill();
+      });
+    } else {
+      // Cute Cartoon Monster
+      ctx2d.fillStyle = color;
+      ctx2d.beginPath();
+      ctx2d.roundRect(-28, -32, 56, 52, 20);
+      ctx2d.fill();
+      ctx2d.stroke();
+
+      ctx2d.fillStyle = '#ffffff';
+      ctx2d.beginPath();
+      ctx2d.arc(-10, -10, 6.5, 0, Math.PI * 2);
+      ctx2d.arc(10, -10, 6.5, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+
+      ctx2d.fillStyle = '#1b1f3b';
+      ctx2d.beginPath();
+      ctx2d.arc(-11, -10, 3, 0, Math.PI * 2);
+      ctx2d.arc(9, -10, 3, 0, Math.PI * 2);
+      ctx2d.fill();
+    }
+
+    // Word Tag over entity
+    drawCanvasLabel(0, ent.isBoss ? -132 : -54, ent.text);
+    ctx2d.restore();
+  }
+
+  function drawCanvasLabel(x, y, text) {
+    ctx2d.save();
+    ctx2d.font = '800 16px "JetBrains Mono", "Segoe UI", "Noto Sans Devanagari", sans-serif';
+    const show = text.length > 26 ? text.slice(0, 24) + '…' : text;
+    const w = Math.max(46, ctx2d.measureText(show).width + 20);
+    ctx2d.fillStyle = '#ffffff';
+    ctx2d.strokeStyle = '#1b1f3b';
+    ctx2d.lineWidth = 2.5;
+    ctx2d.beginPath();
+    ctx2d.roundRect(x - w / 2, y - 16, w, 30, 10);
+    ctx2d.fill();
+    ctx2d.stroke();
+    ctx2d.fillStyle = '#1b1f3b';
+    ctx2d.textAlign = 'center';
+    ctx2d.textBaseline = 'middle';
+    ctx2d.fillText(show, x, y - 1);
+    ctx2d.restore();
+  }
+
+  function renderArenaFrame(dt) {
+    if (!game.level) return;
+    const stage = document.getElementById('arena-stage');
+    const W = stage ? stage.clientWidth : 900;
+    const H = stage ? stage.clientHeight : 320;
+    const pal = getThemePalette(game.level);
+    const style = game.level.style;
+    const progress = game.items.length > 0 ? game.itemIndex / game.items.length : 0;
+
+    // 1. Sky Gradient Background
+    const grad = ctx2d.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, pal.sky1);
+    grad.addColorStop(1, pal.sky2);
+    ctx2d.fillStyle = grad;
+    ctx2d.fillRect(0, 0, W, H);
+
+    // 2. Parallax Decor (Stars / Clouds / Hills)
+    ctx2d.save();
+    if (game.level.world === 3 || game.level.world === 8 || game.level.world === 10 || game.level.theme === 'night-city') {
+      ctx2d.fillStyle = '#fff3b0';
+      for (let i = 0; i < 24; i++) {
+        const sx = ((i * 97 - game.scrollOffset * 0.25) % W + W) % W;
+        const sy = (i * 53) % (H * 0.65);
+        ctx2d.beginPath();
+        ctx2d.arc(sx, sy, (i % 3) + 1.2, 0, Math.PI * 2);
+        ctx2d.fill();
+      }
+    } else {
+      ctx2d.fillStyle = 'rgba(255,255,255,0.75)';
+      for (let i = 0; i < 5; i++) {
+        const cx = ((i * 240 - game.scrollOffset * 0.2) % (W + 180) + W + 180) % (W + 180) - 90;
+        const cy = 36 + (i % 3) * 28;
+        ctx2d.beginPath();
+        ctx2d.ellipse(cx, cy, 42, 16, 0, 0, Math.PI * 2);
+        ctx2d.ellipse(cx + 26, cy - 4, 28, 13, 0, 0, Math.PI * 2);
+        ctx2d.fill();
+      }
+    }
+    ctx2d.restore();
+
+    // 3. Ground Strip
+    const groundY = H * 0.78;
+    ctx2d.fillStyle = pal.ground;
+    ctx2d.fillRect(0, groundY, W, H - groundY);
+    ctx2d.strokeStyle = '#1b1f3b';
+    ctx2d.lineWidth = 3;
+    ctx2d.beginPath();
+    ctx2d.moveTo(0, groundY);
+    ctx2d.lineTo(W, groundY);
+    ctx2d.stroke();
+
+    // 4. Style-Specific Scene Rendering
+    const ent = game.entities[0];
+    if (style === 'Letter Garden') {
+      // Flower plots along ground
+      const plots = Math.min(10, game.items.length);
+      for (let p = 0; p < plots; p++) {
+        const px = W * 0.12 + (p / Math.max(1, plots - 1)) * (W * 0.76);
+        const grown = p < Math.round(progress * plots);
+        ctx2d.fillStyle = '#6f4e37';
+        ctx2d.beginPath();
+        ctx2d.ellipse(px, groundY + 12, 26, 8, 0, 0, Math.PI * 2);
+        ctx2d.fill();
+        if (grown) {
+          ctx2d.strokeStyle = '#2b8a3e';
+          ctx2d.lineWidth = 5;
+          ctx2d.beginPath();
+          ctx2d.moveTo(px, groundY + 8);
+          ctx2d.lineTo(px, groundY - 46);
+          ctx2d.stroke();
+          const petalHue = (p * 52 + game.level.id * 25) % 360;
+          ctx2d.fillStyle = `hsl(${petalHue}, 88%, 66%)`;
+          ctx2d.strokeStyle = '#1b1f3b';
+          ctx2d.lineWidth = 2.5;
+          for (let a = 0; a < 5; a++) {
+            const ang = (Math.PI * 2 * a) / 5;
+            ctx2d.beginPath();
+            ctx2d.arc(px + Math.cos(ang) * 12, groundY - 50 + Math.sin(ang) * 12, 9, 0, Math.PI * 2);
+            ctx2d.fill();
+            ctx2d.stroke();
+          }
+          ctx2d.fillStyle = '#ffd43b';
+          ctx2d.beginPath();
+          ctx2d.arc(px, groundY - 50, 8, 0, Math.PI * 2);
+          ctx2d.fill();
+          ctx2d.stroke();
+        }
+      }
+      if (ent) drawCanvasLabel(W * 0.5, H * 0.34, ent.text);
+    } else if (style === 'Fruit Catch') {
+      const basketX = ent ? ent.x : W * 0.5;
+      // Woven basket
+      ctx2d.fillStyle = '#d97706';
+      ctx2d.strokeStyle = '#1b1f3b';
+      ctx2d.lineWidth = 3;
+      ctx2d.beginPath();
+      ctx2d.moveTo(basketX - 44, groundY - 22);
+      ctx2d.lineTo(basketX + 44, groundY - 22);
+      ctx2d.lineTo(basketX + 34, groundY + 8);
+      ctx2d.lineTo(basketX - 34, groundY + 8);
+      ctx2d.closePath();
+      ctx2d.fill();
+      ctx2d.stroke();
+      if (ent) {
+        ctx2d.fillStyle = `hsl(${ent.hue}, 82%, 56%)`;
+        ctx2d.beginPath();
+        ctx2d.arc(ent.x, ent.y, 24, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.stroke();
+        ctx2d.fillStyle = '#40c057';
+        ctx2d.beginPath();
+        ctx2d.ellipse(ent.x + 8, ent.y - 24, 10, 5, -0.4, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.stroke();
+        drawCanvasLabel(ent.x, ent.y - 42, ent.text);
+      }
+    } else if (style === 'Bubble Pop' || style === 'Balloon Pop') {
+      if (ent) {
+        ctx2d.fillStyle = style === 'Bubble Pop' ? `hsla(${ent.hue}, 85%, 72%, 0.72)` : `hsl(${ent.hue}, 86%, 64%)`;
+        ctx2d.strokeStyle = '#1b1f3b';
+        ctx2d.lineWidth = 3;
+        ctx2d.beginPath();
+        ctx2d.arc(ent.x, ent.y, 32, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.stroke();
+        if (style === 'Balloon Pop') {
+          ctx2d.beginPath();
+          ctx2d.moveTo(ent.x, ent.y + 32);
+          ctx2d.quadraticCurveTo(ent.x + 10, ent.y + 52, ent.x - 4, ent.y + 72);
+          ctx2d.stroke();
+        }
+        drawCanvasLabel(ent.x, ent.y - 48, ent.text);
+      }
+    } else if (style === 'Falling Words') {
+      if (ent) {
+        ctx2d.fillStyle = pal.accent;
+        ctx2d.strokeStyle = '#1b1f3b';
+        ctx2d.lineWidth = 3;
+        ctx2d.beginPath();
+        ctx2d.arc(ent.x, ent.y, 26, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.stroke();
+        drawCanvasLabel(ent.x, ent.y - 40, ent.text);
+      }
+    } else if (style === 'Ninja Slash') {
+      // Ninja hero on left + spinning shuriken/target
+      drawCartoonHero(W * 0.14, groundY - 28, 0.95, game.heroHurtTimer, saveData.settings.heroOutfit, 'sword');
+      if (ent) {
+        ctx2d.save();
+        ctx2d.translate(ent.x, ent.y);
+        ctx2d.rotate(performance.now() * 0.008);
+        ctx2d.fillStyle = '#94a3b8';
+        ctx2d.strokeStyle = '#1b1f3b';
+        ctx2d.lineWidth = 2.8;
+        for (let b = 0; b < 4; b++) {
+          ctx2d.rotate(Math.PI / 2);
+          ctx2d.beginPath();
+          ctx2d.moveTo(0, -28);
+          ctx2d.lineTo(9, -6);
+          ctx2d.lineTo(0, 0);
+          ctx2d.closePath();
+          ctx2d.fill();
+          ctx2d.stroke();
+        }
+        ctx2d.restore();
+        drawCanvasLabel(ent.x, ent.y - 44, ent.text);
+      }
+    } else if (style === 'Train Dash') {
+      // Railway tracks & sleepers
+      ctx2d.fillStyle = '#78350f';
+      for (let d = 0; d < 14; d++) {
+        const dx = ((d * 84 - game.scrollOffset * 2.4) % (W + 80) + W + 80) % (W + 80) - 40;
+        ctx2d.fillRect(dx, groundY + 4, 24, 10);
+      }
+      ctx2d.fillStyle = '#cbd5e1';
+      ctx2d.fillRect(0, groundY + 2, W, 5);
+      const tx = W * 0.14 + progress * (W * 0.62);
+      const ty = groundY - 24;
+      // Smoke puffs
+      ctx2d.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx2d.beginPath();
+      ctx2d.arc(tx + 12, ty - 42, 10, 0, Math.PI * 2);
+      ctx2d.arc(tx - 4, ty - 52, 13, 0, Math.PI * 2);
+      ctx2d.fill();
+      // Locomotive body
+      ctx2d.fillStyle = pal.accent;
+      ctx2d.strokeStyle = '#1b1f3b';
+      ctx2d.lineWidth = 3;
+      ctx2d.beginPath();
+      ctx2d.roundRect(tx - 44, ty - 22, 88, 38, 10);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.fillStyle = '#334155';
+      ctx2d.fillRect(tx + 16, ty - 38, 14, 18);
+      ctx2d.strokeRect(tx + 16, ty - 38, 14, 18);
+      ctx2d.fillStyle = '#1b1f3b';
+      ctx2d.beginPath();
+      ctx2d.arc(tx - 24, ty + 18, 11, 0, Math.PI * 2);
+      ctx2d.arc(tx + 22, ty + 18, 11, 0, Math.PI * 2);
+      ctx2d.fill();
+      if (ent) drawCanvasLabel(W * 0.5, H * 0.32, ent.text);
+    } else if (style === 'Racing') {
+      // Road markings
+      ctx2d.fillStyle = '#ffd43b';
+      for (let d = 0; d < 12; d++) {
+        const dx = ((d * 110 - game.scrollOffset * 2.4) % (W + 80) + W + 80) % (W + 80) - 40;
+        ctx2d.fillRect(dx, groundY + 18, 48, 8);
+      }
+      const carX = W * 0.14 + progress * (W * 0.62);
+      const carY = groundY - 22;
+      ctx2d.fillStyle = pal.accent;
+      ctx2d.strokeStyle = '#1b1f3b';
+      ctx2d.lineWidth = 3;
+      ctx2d.beginPath();
+      ctx2d.roundRect(carX - 42, carY - 18, 84, 34, 12);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.fillStyle = '#d0ebff';
+      ctx2d.fillRect(carX - 18, carY - 30, 38, 16);
+      ctx2d.strokeRect(carX - 18, carY - 30, 38, 16);
+      // Wheels
+      ctx2d.fillStyle = '#1b1f3b';
+      ctx2d.beginPath();
+      ctx2d.arc(carX - 24, carY + 18, 11, 0, Math.PI * 2);
+      ctx2d.arc(carX + 24, carY + 18, 11, 0, Math.PI * 2);
+      ctx2d.fill();
+      // Finish flag on right
+      ctx2d.fillStyle = '#ffffff';
+      ctx2d.fillRect(W - 60, groundY - 76, 6, 76);
+      ctx2d.fillStyle = '#ffd43b';
+      ctx2d.fillRect(W - 54, groundY - 76, 36, 22);
+      ctx2d.strokeRect(W - 54, groundY - 76, 36, 22);
+      if (ent) drawCanvasLabel(W * 0.5, H * 0.32, ent.text);
+    } else if (style === 'Rocket Launch') {
+      const rx = W * 0.5;
+      const ry = groundY - 40 - progress * (groundY - 90);
+      // Exhaust flame
+      ctx2d.fillStyle = '#ffd43b';
+      ctx2d.beginPath();
+      ctx2d.moveTo(rx - 12, ry + 36);
+      ctx2d.lineTo(rx, ry + 58 + (Math.sin(performance.now() * 0.04) * 6));
+      ctx2d.lineTo(rx + 12, ry + 36);
+      ctx2d.closePath();
+      ctx2d.fill();
+      ctx2d.fillStyle = '#ff6b6b';
+      ctx2d.strokeStyle = '#1b1f3b';
+      ctx2d.lineWidth = 3;
+      ctx2d.beginPath();
+      ctx2d.ellipse(rx, ry, 22, 42, 0, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.fillStyle = '#74c0fc';
+      ctx2d.beginPath();
+      ctx2d.arc(rx, ry - 8, 9, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+      if (ent) drawCanvasLabel(rx, Math.max(46, ry - 64), ent.text);
+    } else if (style === 'Underwater Dive') {
+      // Submarine + rising underwater bubbles
+      ctx2d.fillStyle = 'rgba(255,255,255,0.45)';
+      for (let b = 0; b < 9; b++) {
+        const bx = (b * 117) % W;
+        const by = ((H - ((performance.now() * 0.05 + b * 45) % H)));
+        ctx2d.beginPath();
+        ctx2d.arc(bx, by, 5 + (b % 4) * 2, 0, Math.PI * 2);
+        ctx2d.fill();
+      }
+      const subX = W * 0.16 + progress * (W * 0.62);
+      const subY = H * 0.56 + Math.sin(performance.now() * 0.004) * 8;
+      ctx2d.fillStyle = '#ffd43b';
+      ctx2d.strokeStyle = '#1b1f3b';
+      ctx2d.lineWidth = 3;
+      ctx2d.beginPath();
+      ctx2d.ellipse(subX, subY, 44, 24, 0, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.fillStyle = '#38bdf8';
+      ctx2d.beginPath();
+      ctx2d.arc(subX + 12, subY, 10, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+      if (ent) drawCanvasLabel(W * 0.5, H * 0.28, ent.text);
+    } else if (style === 'Bank Heist' || style === 'Lock Breaker') {
+      // Steel Vault Dial or Laser Lock Panel
+      const vx = W * 0.5;
+      const vy = H * 0.52;
+      if (style === 'Lock Breaker') {
+        ctx2d.strokeStyle = 'rgba(239, 68, 68, 0.72)';
+        ctx2d.lineWidth = 3;
+        for (let l = 0; l < 3; l++) {
+          ctx2d.beginPath();
+          ctx2d.moveTo(0, 40 + l * 65);
+          ctx2d.lineTo(W, 80 + l * 55);
+          ctx2d.stroke();
+        }
+      }
+      ctx2d.fillStyle = '#64748b';
+      ctx2d.strokeStyle = '#1b1f3b';
+      ctx2d.lineWidth = 3.5;
+      ctx2d.beginPath();
+      ctx2d.roundRect(vx - 62, vy - 56, 124, 112, 20);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.save();
+      ctx2d.translate(vx, vy);
+      ctx2d.rotate(progress * Math.PI * 4);
+      ctx2d.fillStyle = '#ffd43b';
+      ctx2d.beginPath();
+      ctx2d.arc(0, 0, 30, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.beginPath();
+      ctx2d.moveTo(-24, 0); ctx2d.lineTo(24, 0);
+      ctx2d.moveTo(0, -24); ctx2d.lineTo(0, 24);
+      ctx2d.stroke();
+      ctx2d.restore();
+      if (ent) drawCanvasLabel(vx, H * 0.22, ent.text);
+    } else if (style === 'Candy Match') {
+      // Bright candy gems row on table
+      const cols = ['#ff5964', '#ffd43b', '#4ce08a', '#74c0fc', '#b197fc', '#ff922b'];
+      for (let c = 0; c < 6; c++) {
+        const cx = W * 0.22 + c * (W * 0.11);
+        const cy = H * 0.62 + Math.sin(performance.now() * 0.005 + c) * 6;
+        ctx2d.fillStyle = cols[(c + game.itemIndex) % cols.length];
+        ctx2d.strokeStyle = '#1b1f3b';
+        ctx2d.lineWidth = 2.8;
+        ctx2d.beginPath();
+        ctx2d.arc(cx, cy, 22, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.stroke();
+        ctx2d.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx2d.beginPath();
+        ctx2d.arc(cx - 6, cy - 7, 6, 0, Math.PI * 2);
+        ctx2d.fill();
+      }
+      if (ent) drawCanvasLabel(W * 0.5, H * 0.28, ent.text);
+    } else if (style === 'Cooking Rush') {
+      // Diner serving counter + steaming pot
+      ctx2d.fillStyle = '#e2e8f0';
+      ctx2d.fillRect(W * 0.18, groundY - 26, W * 0.64, 26);
+      ctx2d.strokeRect(W * 0.18, groundY - 26, W * 0.64, 26);
+      const potX = W * 0.5;
+      ctx2d.fillStyle = '#ff6b6b';
+      ctx2d.beginPath();
+      ctx2d.roundRect(potX - 40, groundY - 72, 80, 46, 12);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.fillStyle = '#ffd43b';
+      ctx2d.font = '900 14px sans-serif';
+      ctx2d.textAlign = 'center';
+      ctx2d.fillText(`ORDER ${game.itemIndex + 1}/${game.items.length}`, potX, groundY - 46);
+      if (ent) drawCanvasLabel(potX, H * 0.28, ent.text);
+    } else if (style === 'Bridge Builder' || style === 'Treasure Hunt') {
+      // Visual milestone track with themed icon on right
+      const goalX = W * 0.84;
+      const actorX = W * 0.14 + progress * (W * 0.64);
+      const actorY = groundY - 26;
+      const segs = 10;
+      for (let s = 0; s < segs; s++) {
+        const sx = W * 0.14 + (s / segs) * (W * 0.68);
+        const built = s / segs <= progress + 0.08;
+        ctx2d.fillStyle = built ? '#ffd43b' : 'rgba(255,255,255,0.28)';
+        ctx2d.strokeStyle = '#1b1f3b';
+        ctx2d.lineWidth = 2;
+        ctx2d.fillRect(sx, groundY - 4, 38, 10);
+        ctx2d.strokeRect(sx, groundY - 4, 38, 10);
+      }
+      drawCartoonHero(actorX, actorY, 0.88, game.heroHurtTimer, saveData.settings.heroOutfit, saveData.settings.weapon);
+      ctx2d.fillStyle = pal.accent;
+      ctx2d.strokeStyle = '#1b1f3b';
+      ctx2d.lineWidth = 3;
+      ctx2d.beginPath();
+      ctx2d.roundRect(goalX - 28, groundY - 58, 56, 54, 12);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.fillStyle = '#1b1f3b';
+      ctx2d.font = '900 24px sans-serif';
+      ctx2d.textAlign = 'center';
+      ctx2d.textBaseline = 'middle';
+      ctx2d.fillText(style === 'Bridge Builder' ? '🌉' : '💎', goalX, groundY - 30);
+      if (ent) drawCanvasLabel(W * 0.5, H * 0.3, ent.text);
+    } else {
+      // Combat / Space Defender / Ghost Hunt / Zombie Run / Boss Battle
+      if (style === 'Space Defender') {
+        ctx2d.fillStyle = '#74c0fc';
+        ctx2d.strokeStyle = '#1b1f3b';
+        ctx2d.lineWidth = 3;
+        ctx2d.beginPath();
+        ctx2d.moveTo(W * 0.18, H * 0.62);
+        ctx2d.lineTo(W * 0.10, H * 0.52);
+        ctx2d.lineTo(W * 0.10, H * 0.72);
+        ctx2d.closePath();
+        ctx2d.fill();
+        ctx2d.stroke();
+      } else {
+        drawCartoonHero(W * 0.14, groundY - 28, 1.05, game.heroHurtTimer, saveData.settings.heroOutfit, saveData.settings.weapon);
+      }
+      if (ent) drawMonsterOrEnemy(ent, W, H);
+    }
+
+    // 5. Projectiles & Slash Trails
+    game.projectiles = game.projectiles.filter((pr) => {
+      pr.life -= dt;
+      if (pr.life <= 0) return false;
+      ctx2d.save();
+      ctx2d.strokeStyle = pr.color;
+      ctx2d.lineWidth = 7;
+      ctx2d.lineCap = 'round';
+      ctx2d.beginPath();
+      ctx2d.moveTo(pr.x1, pr.y1);
+      ctx2d.lineTo(pr.x2, pr.y2);
+      ctx2d.stroke();
+      ctx2d.restore();
+      return true;
+    });
+
+    game.slashTrails = game.slashTrails.filter((sl) => {
+      sl.life -= dt;
+      if (sl.life <= 0) return false;
+      ctx2d.save();
+      ctx2d.strokeStyle = '#ffffff';
+      ctx2d.lineWidth = 8;
+      ctx2d.lineCap = 'round';
+      ctx2d.beginPath();
+      ctx2d.moveTo(sl.x1, sl.y1);
+      ctx2d.lineTo(sl.x2, sl.y2);
+      ctx2d.stroke();
+      ctx2d.restore();
+      return true;
+    });
+
+    // 6. Particles
+    game.particles = game.particles.filter((p) => {
+      p.life -= dt;
+      if (p.life <= 0) return false;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 320 * dt;
+      ctx2d.save();
+      ctx2d.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx2d.fillStyle = p.color;
+      ctx2d.strokeStyle = '#1b1f3b';
+      ctx2d.lineWidth = 1.8;
+      ctx2d.beginPath();
+      ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+      ctx2d.restore();
+      return true;
+    });
+
+    // 7. Floating Score / Combo Text
+    game.floats = game.floats.filter((f) => {
+      f.life -= dt;
+      if (f.life <= 0) return false;
+      f.y -= 36 * dt;
+      ctx2d.save();
+      ctx2d.globalAlpha = Math.max(0, f.life / f.maxLife);
+      ctx2d.font = '900 18px sans-serif';
+      ctx2d.strokeStyle = '#1b1f3b';
+      ctx2d.lineWidth = 4;
+      ctx2d.textAlign = 'center';
+      ctx2d.strokeText(f.text, f.x, f.y);
+      ctx2d.fillStyle = f.color;
+      ctx2d.fillText(f.text, f.x, f.y);
+      ctx2d.restore();
+      return true;
+    });
+  }
+
+  function updateSimulation(dt) {
+    const stage = document.getElementById('arena-stage');
+    const W = stage ? stage.clientWidth : 900;
+    const H = stage ? stage.clientHeight : 320;
+    game.scrollOffset += 45 * dt;
+    if (game.heroActionTimer > 0) game.heroActionTimer = Math.max(0, game.heroActionTimer - dt);
+    if (game.heroHurtTimer > 0) game.heroHurtTimer = Math.max(0, game.heroHurtTimer - dt);
+
+    for (let i = 0; i < game.entities.length; i++) {
+      const ent = game.entities[i];
+      ent.x += ent.vx * dt;
+      ent.y += ent.vy * dt;
+
+      if (ent.kind === 'Ninja Slash') {
+        ent.vy += 120 * dt;
+      }
+
+      // Check boundary miss for moving enemies/falling items
+      const missedDown = (ent.kind === 'Falling Words' || ent.kind === 'Fruit Catch') && ent.y > H * 0.78;
+      const missedUp = (ent.kind === 'Bubble Pop' || ent.kind === 'Balloon Pop') && ent.y < 28;
+      const missedArc = ent.kind === 'Ninja Slash' && ent.y > H + 30;
+      const missedLeft = ['Monster Fight', 'Space Defender', 'Ghost Hunt', 'Boss Battle', 'Zombie Run'].includes(ent.kind) && ent.x <= W * 0.19;
+
+      if (missedDown || missedUp || missedArc || missedLeft) {
+        onMistake(true);
+        if (!game.finished) {
+          if (ent.isBoss) {
+            ent.x = W * 0.78;
+          } else {
+            spawnCurrentEntity();
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  function gameTick(now) {
+    const dt = Math.min(0.05, (now - game.lastFrameMs) / 1000);
+    game.lastFrameMs = now;
+
+    if (!game.paused && !game.finished && game.screen === 'play') {
+      updateSimulation(dt);
+      renderArenaFrame(dt);
+      updateLiveHud();
+      game.rafId = window.requestAnimationFrame(gameTick);
+    } else if (game.screen === 'play') {
+      renderArenaFrame(0);
+    }
+  }
+
+  /* ==========================================================================
+     SECTION H: TYPING ENGINE, ACCURACY, WPM, HEARTS & STARS
+     ========================================================================== */
+  function getActiveElapsedMinutes() {
+    const now = game.paused ? game.pauseStartedAt : performance.now();
+    const ms = Math.max(1000, now - game.startTime - game.elapsedPausedMs);
+    return ms / 60000;
+  }
+
+  function computeWpm() {
+    const mins = getActiveElapsedMinutes();
+    return Math.round((game.correctKeys / 5) / mins);
+  }
+
+  function computeAccuracy() {
+    if (game.totalKeys === 0) return 100;
+    return Math.max(0, Math.min(100, Math.round((game.correctKeys / game.totalKeys) * 100)));
+  }
+
+  function getAdjustedTargetWpm() {
+    let target = game.level.targetWpm;
+    if (saveData.settings.lang === 'hi') target = Math.max(6, Math.round(target * 0.75));
+    if (saveData.settings.difficulty === 'easy') target = Math.max(5, Math.round(target * 0.8));
+    if (saveData.settings.difficulty === 'hard') target = Math.round(target * 1.25);
+    return target;
+  }
+
+  function updatePromptDisplay(errFlash) {
+    const text = game.items[game.itemIndex] || '';
+    const box = document.getElementById('typing-prompt-box');
+    const done = text.slice(0, game.charIndex);
+    const nowChar = text.charAt(game.charIndex);
+    const todo = text.slice(game.charIndex + 1);
+
+    box.innerHTML = '';
+    const sDone = document.createElement('span');
+    sDone.className = 'char-done';
+    sDone.textContent = done;
+
+    const sNow = document.createElement('span');
+    sNow.className = 'char-now';
+    sNow.textContent = nowChar === ' ' ? '␣' : nowChar;
+
+    const sTodo = document.createElement('span');
+    sTodo.className = 'char-todo';
+    sTodo.textContent = todo;
+
+    box.appendChild(sDone);
+    if (nowChar) box.appendChild(sNow);
+    box.appendChild(sTodo);
+
+    if (errFlash) {
+      box.classList.add('err-flash');
+      window.setTimeout(() => box.classList.remove('err-flash'), 220);
+    }
+
+    renderKeyboardGuide(nowChar);
+  }
+
+  function updateLiveHud() {
+    const heartsEl = document.getElementById('hud-hearts');
+    let hStr = '';
+    for (let i = 1; i <= 3; i++) {
+      hStr += `<span class="${i <= game.hearts ? '' : 'heart-dead'}">❤️</span>`;
+    }
+    heartsEl.innerHTML = hStr;
+
+    document.getElementById('hud-level').textContent = `L${game.level.id}`;
+    document.getElementById('hud-progress-text').textContent = `${game.itemIndex} / ${game.items.length}`;
+    document.getElementById('hud-target-wpm').textContent = `Goal: ${getAdjustedTargetWpm()} WPM`;
+    const pct = game.items.length > 0 ? Math.round((game.itemIndex / game.items.length) * 100) : 0;
+    document.getElementById('hud-progress-fill').style.width = `${pct}%`;
+
+    document.getElementById('hud-wpm').textContent = `${computeWpm()} WPM`;
+    document.getElementById('hud-acc').textContent = `${computeAccuracy()}%`;
+
+    const comboEl = document.getElementById('hud-combo');
+    comboEl.textContent = `×${Math.max(1, game.combo)}`;
+    comboEl.classList.toggle('combo-hot', game.combo >= 5);
+  }
+
+  function onMistake(fromCollision) {
+    game.hearts = Math.max(0, game.hearts - 1);
+    game.combo = 0;
+    game.heroHurtTimer = 0.35;
+    if (!fromCollision) game.totalKeys++;
+
+    SoundSystem.wrongKey(game.level.soundPack);
+
+    if (saveData.settings.shake) {
+      const shell = document.getElementById('game-shell');
+      shell.classList.remove('shake');
+      void shell.offsetWidth;
+      shell.classList.add('shake');
+    }
+
+    updatePromptDisplay(true);
+    updateLiveHud();
+
+    if (game.hearts <= 0) {
+      triggerGameOver();
+    }
+  }
+
+  function handleTypedChar(typedStr) {
+    if (game.screen !== 'play' || game.paused || game.finished || !game.level) return;
+    const text = game.items[game.itemIndex] || '';
+    const remaining = text.slice(game.charIndex);
+    if (!remaining) return;
+
+    const normTyped = typedStr.normalize('NFC');
+    const normRem = remaining.normalize('NFC');
+
+    if (normRem.startsWith(normTyped)) {
+      game.totalKeys += normTyped.length;
+      game.correctKeys += normTyped.length;
+      game.combo++;
+      if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+
+      SoundSystem.correctKey(game.level.soundPack, game.combo);
+      game.charIndex += typedStr.length;
+
+      if (game.charIndex >= text.length) {
+        // Item completed!
+        SoundSystem.itemComplete(game.level.soundPack, game.level.style);
+        triggerStyleHitVisual(true);
+        game.itemIndex++;
+        game.charIndex = 0;
+
+        if (game.level.style === 'Boss Battle') {
+          game.bossHp = Math.max(0, Math.round(((game.items.length - game.itemIndex) / game.items.length) * game.bossMaxHp));
+        }
+
+        if (game.itemIndex >= game.items.length) {
+          triggerLevelComplete();
+          return;
+        }
+        spawnCurrentEntity();
+      }
+      updatePromptDisplay(false);
+      updateLiveHud();
+    } else {
+      // Level 92 Accuracy Test: zero mistakes allowed in each word -> reset current word progress
+      if (game.level.id === 92 && game.charIndex > 0) {
+        game.charIndex = 0;
+        const stage = document.getElementById('arena-stage');
+        spawnFloatText((stage ? stage.clientWidth : 800) * 0.5, 90, 'WORD RESET!', '#ff5964');
+      }
+      onMistake(false);
+    }
+  }
+
+  function launchConfetti(containerId, count) {
+    const box = document.getElementById(containerId);
+    box.innerHTML = '';
+    const colors = ['#ffd43b', '#ff6fb5', '#4ce08a', '#74c0fc', '#b197fc', '#ff922b'];
+    for (let i = 0; i < count; i++) {
+      const bit = document.createElement('div');
+      bit.className = 'confetti-bit';
+      bit.style.left = `${Math.random() * 100}%`;
+      bit.style.background = colors[i % colors.length];
+      bit.style.animationDuration = `${1.5 + Math.random() * 1.6}s`;
+      bit.style.animationDelay = `${Math.random() * 0.45}s`;
+      box.appendChild(bit);
+    }
+  }
+
+  function triggerLevelComplete() {
+    game.finished = true;
+    if (game.rafId) window.cancelAnimationFrame(game.rafId);
+    SoundSystem.syncMusic();
+
+    const wpm = computeWpm();
+    const acc = computeAccuracy();
+    const target = getAdjustedTargetWpm();
+
+    let stars = 1;
+    if (acc >= 90 && wpm >= target) stars = 2;
+    if (acc >= 97 && wpm >= Math.round(target * 1.3)) stars = 3;
+
+    // Save record
+    const lang = saveData.settings.lang;
+    const prev = getLevelRecord(game.level.id);
+    saveData.progress[lang][game.level.id] = {
+      stars: Math.max(prev.stars || 0, stars),
+      bestWpm: Math.max(prev.bestWpm || 0, wpm),
+      bestAcc: Math.max(prev.bestAcc || 0, acc),
+    };
+    persistSave();
+
+    if (game.level.id === 100) {
+      SoundSystem.finalFanfare();
+      document.getElementById('final-wpm').textContent = `${wpm} WPM`;
+      document.getElementById('final-acc').textContent = `${acc}%`;
+      document.getElementById('final-jeeba-svg').innerHTML = buildJeebaSVG(saveData.settings.heroOutfit, saveData.settings.weapon);
+      launchConfetti('final-confetti', 56);
+      document.getElementById('overlay-final').classList.add('open');
+      return;
+    }
+
+    SoundSystem.levelClear();
+    document.getElementById('complete-heading').textContent = `Level ${game.level.id} Complete!`;
+    document.getElementById('complete-wpm').textContent = `${wpm} WPM`;
+    document.getElementById('complete-acc').textContent = `${acc}%`;
+    document.getElementById('complete-star-note').textContent =
+      stars === 3
+        ? 'Perfect! 3 Stars (97%+ accuracy & 1.3× speed goal)!'
+        : `Target for 2★: 90%+ acc & ${target} WPM · For 3★: 97%+ acc & ${Math.round(target * 1.3)} WPM`;
+
+    const starsBox = document.getElementById('complete-stars');
+    starsBox.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+      const sp = document.createElement('span');
+      sp.className = 'pop-star';
+      sp.textContent = i < stars ? '⭐' : '☆';
+      starsBox.appendChild(sp);
+      window.setTimeout(() => {
+        sp.classList.add('shown');
+        if (i < stars) SoundSystem.starPop(i);
+      }, 220 + i * 280);
+    }
+
+    launchConfetti('complete-confetti', stars * 14);
+    document.getElementById('btn-next-level').style.display = game.level.id < 100 ? 'inline-flex' : 'none';
+    document.getElementById('overlay-complete').classList.add('open');
+  }
+
+  function triggerGameOver() {
+    game.finished = true;
+    if (game.rafId) window.cancelAnimationFrame(game.rafId);
+    SoundSystem.syncMusic();
+    SoundSystem.gameOver();
+
+    document.getElementById('over-wpm').textContent = `${computeWpm()} WPM`;
+    document.getElementById('over-acc').textContent = `${computeAccuracy()}%`;
+    document.getElementById('overlay-gameover').classList.add('open');
+  }
+
+  /* ==========================================================================
+     SECTION I: SCREENS, FLOW & UI BINDINGS
+     ========================================================================== */
+  function closePlayOverlays() {
+    ['overlay-pause', 'overlay-complete', 'overlay-gameover', 'overlay-final'].forEach((id) => {
+      document.getElementById(id).classList.remove('open');
+    });
+  }
+
+  function showScreen(name) {
+    if (game.screen === 'play' && name !== 'play') {
+      if (game.rafId) window.cancelAnimationFrame(game.rafId);
+      closePlayOverlays();
+    }
+    if (name !== game.screen) {
+      game.prevScreen = game.screen;
+    }
+    game.screen = name;
+    document.querySelectorAll('.screen').forEach((el) => {
+      el.classList.toggle('active', el.id === `screen-${name}`);
+    });
+
+    if (name === 'menu') renderMainMenu();
+    if (name === 'map') renderLevelMap();
+    if (name === 'settings') renderSettings();
+
+    SoundSystem.syncMusic();
+  }
+
+  function renderMainMenu() {
+    const isHi = saveData.settings.lang === 'hi';
+    document.getElementById('menu-lang-badge').textContent = isHi
+      ? `🌐 Hindi (${saveData.settings.hindiLayout === 'inscript' ? 'Inscript' : 'Remington Gail'})`
+      : '🌐 English';
+    document.getElementById('menu-total-stars').textContent = `⭐ ${getTotalStars()} / 300`;
+    document.getElementById('menu-jeeba-svg').innerHTML = buildJeebaSVG(saveData.settings.heroOutfit, saveData.settings.weapon);
+
+    const noteEl = document.getElementById('menu-hindi-note');
+    noteEl.style.display = isHi ? 'flex' : 'none';
+    document.getElementById('menu-hindi-layout-name').textContent =
+      saveData.settings.hindiLayout === 'inscript' ? 'Inscript' : 'Remington Gail';
+
+    const grid = document.getElementById('menu-world-summary');
+    grid.innerHTML = '';
+    WORLDS.forEach((w) => {
+      const stars = getWorldStars(w.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'world-mini-item';
+      btn.style.background = `linear-gradient(135deg, ${w.sky2}, #ffffff)`;
+      btn.innerHTML = `
+        <div>
+          <div class="world-mini-name">W${w.id}. ${w.name}</div>
+          <div class="world-mini-sub">Levels ${(w.id - 1) * 10 + 1}–${w.id * 10}</div>
+        </div>
+        <span class="world-mini-stars">⭐ ${stars}/30</span>
+      `;
+      btn.addEventListener('click', () => {
+        SoundSystem.tap();
+        game.selectedWorldId = w.id;
+        showScreen('map');
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderLevelMap() {
+    const isHi = saveData.settings.lang === 'hi';
+    document.getElementById('map-lang-badge').textContent = isHi
+      ? `🌐 Hindi (${saveData.settings.hindiLayout === 'inscript' ? 'Inscript' : 'Remington Gail'})`
+      : '🌐 English';
+    document.getElementById('map-total-stars').textContent = `⭐ ${getTotalStars()} / 300`;
+
+    const rail = document.getElementById('world-rail');
+    rail.innerHTML = '';
+
+    WORLDS.forEach((w) => {
+      const stars = getWorldStars(w.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `world-tab ${w.id === game.selectedWorldId ? 'selected' : ''}`;
+      if (w.id === game.selectedWorldId) {
+        btn.style.background = w.sky2;
+      }
+      btn.innerHTML = `
+        <div>
+          <div class="world-tab-title">${w.id}. ${w.name}</div>
+          <div class="world-tab-meta">Levels ${(w.id - 1) * 10 + 1}–${w.id * 10}</div>
+        </div>
+        <span style="font-size:12px;font-weight:900;">⭐ ${stars}/30</span>
+      `;
+      btn.addEventListener('click', () => {
+        SoundSystem.tap();
+        game.selectedWorldId = w.id;
+        renderLevelMap();
+      });
+      rail.appendChild(btn);
+    });
+
+    const activeWorld = WORLDS[game.selectedWorldId - 1] || WORLDS[0];
+    const panel = document.getElementById('world-detail-panel');
+    const worldLevels = LEVELS.filter((l) => l.world === activeWorld.id);
+
+    panel.innerHTML = `
+      <div class="world-banner" style="background:linear-gradient(135deg, ${activeWorld.sky1}, ${activeWorld.sky2});">
+        <div>
+          <div style="font-size:12px;font-weight:900;opacity:0.85;">WORLD ${activeWorld.id} OF 10</div>
+          <h2 style="font-size:24px;font-weight:900;">${activeWorld.name}</h2>
+        </div>
+        <div class="badge-pill">⭐ ${getWorldStars(activeWorld.id)} / 30 Stars</div>
+      </div>
+      <div class="levels-grid" id="world-levels-grid"></div>
+    `;
+
+    const grid = panel.querySelector('#world-levels-grid');
+    worldLevels.forEach((lvl) => {
+      const rec = getLevelRecord(lvl.id);
+      const isBoss = lvl.id % 10 === 0;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `level-card ${isBoss ? 'boss-card' : ''}`;
+
+      let starsHtml = '';
+      for (let s = 1; s <= 3; s++) {
+        starsHtml += `<span class="${s <= (rec.stars || 0) ? 'star-lit' : 'star-dim'}">★</span>`;
+      }
+
+      card.innerHTML = `
+        <div class="level-card-top">
+          <span>Level ${lvl.id}</span>
+          <span>${isBoss ? '👑 BOSS' : lvl.style}</span>
+        </div>
+        <div class="level-card-name">${lvl.name}</div>
+        <div class="level-card-style">Focus: ${lvl.skillFocus}</div>
+        <div class="level-card-foot">
+          <span class="stars-inline">${starsHtml}</span>
+          <span>${rec.bestWpm ? `${rec.bestWpm} WPM` : `Goal ${lvl.targetWpm}`}</span>
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        SoundSystem.tap();
+        openLevelIntro(lvl.id);
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  function openLevelIntro(levelId) {
+    const lvl = LEVELS.find((l) => l.id === levelId) || LEVELS[0];
+    game.level = lvl;
+    const w = WORLDS[lvl.world - 1];
+
+    document.getElementById('intro-num').textContent = String(lvl.id);
+    document.getElementById('intro-world-label').textContent = `World ${w.id} · ${w.name}`;
+    document.getElementById('intro-name').textContent = lvl.name;
+    document.getElementById('intro-style').textContent = lvl.style;
+    document.getElementById('intro-wpm').textContent = `${getAdjustedTargetWpm()} WPM`;
+    document.getElementById('intro-count').textContent = String(lvl.itemCount);
+    document.getElementById('intro-keys').textContent = getHintTextForLevel(lvl);
+
+    const hiNote = document.getElementById('intro-hindi-note');
+    hiNote.style.display = saveData.settings.lang === 'hi' ? 'flex' : 'none';
+    document.getElementById('intro-hindi-layout').textContent =
+      saveData.settings.hindiLayout === 'inscript' ? 'Inscript' : 'Remington Gail';
+
+    showScreen('intro');
+  }
+
+  function startLevel(levelId) {
+    const lvl = LEVELS.find((l) => l.id === levelId) || LEVELS[0];
+    closePlayOverlays();
+    if (game.rafId) window.cancelAnimationFrame(game.rafId);
+
+    game.level = lvl;
+    game.items = buildLevelItems(lvl);
+    game.itemIndex = 0;
+    game.charIndex = 0;
+    game.hearts = 3;
+    game.combo = 0;
+    game.maxCombo = 0;
+    game.totalKeys = 0;
+    game.correctKeys = 0;
+    game.startTime = performance.now();
+    game.elapsedPausedMs = 0;
+    game.paused = false;
+    game.finished = false;
+    game.bossHp = 100;
+    game.bossMaxHp = 100;
+    game.particles = [];
+    game.projectiles = [];
+    game.floats = [];
+    game.slashTrails = [];
+
+    document.getElementById('dock-skill-hint').textContent = `Today's keys: ${getHintTextForLevel(lvl)}`;
+    showScreen('play');
+    resizeCanvas();
+    spawnCurrentEntity();
+    updatePromptDisplay(false);
+    updateLiveHud();
+
+    if (lvl.style === 'Boss Battle') {
+      SoundSystem.bossRoar();
+    }
+
+    game.lastFrameMs = performance.now();
+    game.rafId = window.requestAnimationFrame(gameTick);
+    SoundSystem.syncMusic();
+  }
+
+  function setPaused(val) {
+    if (game.screen !== 'play' || game.finished) return;
+    if (val === game.paused) return;
+
+    game.paused = val;
+    if (val) {
+      game.pauseStartedAt = performance.now();
+      document.getElementById('pause-subtitle').textContent = `Level ${game.level.id}: ${game.level.name}`;
+      document.getElementById('overlay-pause').classList.add('open');
+    } else {
+      game.elapsedPausedMs += performance.now() - game.pauseStartedAt;
+      document.getElementById('overlay-pause').classList.remove('open');
+      game.lastFrameMs = performance.now();
+      game.rafId = window.requestAnimationFrame(gameTick);
+    }
+    SoundSystem.syncMusic();
+  }
+
+  function renderSettings() {
+    const s = saveData.settings;
+
+    document.getElementById('set-sfx-vol').value = String(s.sfxVol);
+    document.getElementById('set-sfx-vol-lbl').textContent = `${s.sfxVol}%`;
+    const sfxBtn = document.getElementById('set-sfx-toggle');
+    sfxBtn.textContent = s.sfxOn ? 'ON' : 'OFF';
+    sfxBtn.className = `btn btn-sm ${s.sfxOn ? 'btn-green' : ''}`;
+
+    document.getElementById('set-music-vol').value = String(s.musicVol);
+    document.getElementById('set-music-vol-lbl').textContent = `${s.musicVol}%`;
+    const musBtn = document.getElementById('set-music-toggle');
+    musBtn.textContent = s.musicOn ? 'ON' : 'OFF';
+    musBtn.className = `btn btn-sm ${s.musicOn ? 'btn-green' : ''}`;
+
+    document.getElementById('set-lang-en').className = `btn btn-sm ${s.lang === 'en' ? 'btn-primary' : ''}`;
+    document.getElementById('set-lang-hi').className = `btn btn-sm ${s.lang === 'hi' ? 'btn-primary' : ''}`;
+    document.getElementById('set-hi-inscript').className = `btn btn-sm ${s.hindiLayout === 'inscript' ? 'btn-indigo' : ''}`;
+    document.getElementById('set-hi-remington').className = `btn btn-sm ${s.hindiLayout === 'remington' ? 'btn-indigo' : ''}`;
+
+    const kbBtn = document.getElementById('set-kb-toggle');
+    kbBtn.textContent = s.showKeyboard ? 'SHOW' : 'HIDE';
+    kbBtn.className = `btn btn-sm ${s.showKeyboard ? 'btn-green' : ''}`;
+
+    const shakeBtn = document.getElementById('set-shake-toggle');
+    shakeBtn.textContent = s.shake ? 'ON' : 'OFF';
+    shakeBtn.className = `btn btn-sm ${s.shake ? 'btn-green' : ''}`;
+
+    document.querySelectorAll('[data-diff]').forEach((el) => {
+      el.className = `btn btn-sm ${el.getAttribute('data-diff') === s.difficulty ? 'btn-primary' : ''}`;
+    });
+
+    const heroGrid = document.getElementById('set-hero-grid');
+    heroGrid.innerHTML = '';
+    Object.keys(HERO_OUTFITS).forEach((key) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `choice-btn ${s.heroOutfit === key ? 'active' : ''}`;
+      btn.innerHTML = `<div style="width:44px;height:44px;">${buildJeebaSVG(key, s.weapon)}</div><span>${HERO_OUTFITS[key].name}</span>`;
+      btn.addEventListener('click', () => {
+        SoundSystem.tap();
+        s.heroOutfit = key;
+        persistSave();
+        renderSettings();
+      });
+      heroGrid.appendChild(btn);
+    });
+
+    const wepGrid = document.getElementById('set-weapon-grid');
+    wepGrid.innerHTML = '';
+    WEAPONS.forEach((w) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `choice-btn ${s.weapon === w.id ? 'active' : ''}`;
+      btn.innerHTML = `<span style="font-size:22px;">${w.icon}</span><span>${w.name}</span>`;
+      btn.addEventListener('click', () => {
+        SoundSystem.tap();
+        s.weapon = w.id;
+        persistSave();
+        renderSettings();
+      });
+      wepGrid.appendChild(btn);
+    });
+  }
+
+  /* ==========================================================================
+     SECTION J: KEYBOARD CAPTURE & UI EVENT LISTENERS
+     ========================================================================== */
+  document.addEventListener('pointerdown', () => SoundSystem.unlock(), { once: true });
+  document.addEventListener('keydown', () => SoundSystem.unlock(), { once: true });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (game.screen === 'intro' && e.key === 'Enter') {
+      e.preventDefault();
+      if (game.level) startLevel(game.level.id);
+      return;
+    }
+
+    if (game.screen !== 'play') return;
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (!game.finished) setPaused(!game.paused);
+      return;
+    }
+
+    if (e.key === ' ' || e.key.startsWith('Arrow')) {
+      e.preventDefault();
+    }
+
+    if (game.paused || game.finished) return;
+
+    // Ignore non-character control/navigation keys
+    const NON_PRINTABLE = new Set([
+      'Shift', 'CapsLock', 'Tab', 'Enter', 'Backspace', 'Delete', 'Insert',
+      'Home', 'End', 'PageUp', 'PageDown', 'NumLock', 'ScrollLock', 'Pause',
+      'ContextMenu', 'Control', 'Alt', 'Meta', 'OS', 'Dead', 'Process', 'Unidentified',
+    ]);
+    if (NON_PRINTABLE.has(e.key) || e.key.startsWith('Arrow') || /^F\d{1,2}$/.test(e.key)) {
+      return;
+    }
+
+    if (e.key.length >= 1 && e.key.length <= 4) {
+      e.preventDefault();
+      handleTypedChar(e.key);
+    }
+  });
+
+  // Auto-pause if player switches tabs
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && game.screen === 'play' && !game.finished && !game.paused) {
+      setPaused(true);
+    }
+  });
+
+  // Focus pill helper
+  document.getElementById('focus-pill').addEventListener('click', () => {
+    window.focus();
+    const pill = document.getElementById('focus-pill');
+    pill.textContent = '⌨️ Keyboard Focused!';
+    window.setTimeout(() => { pill.textContent = '⌨️ Keyboard Ready'; }, 1400);
+  });
+
+  // Navigation buttons
+  document.getElementById('btn-back-games').addEventListener('click', () => {
+    SoundSystem.tap();
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'jeeba-back-to-games' }, window.location.origin);
+    } else {
+      window.location.href = '/games';
+    }
+  });
+
+  document.getElementById('btn-play-map').addEventListener('click', () => { SoundSystem.tap(); showScreen('map'); });
+  document.getElementById('btn-menu-settings').addEventListener('click', () => { SoundSystem.tap(); showScreen('settings'); });
+  document.getElementById('btn-menu-howto').addEventListener('click', () => { SoundSystem.tap(); showScreen('howto'); });
+  document.getElementById('btn-map-menu').addEventListener('click', () => { SoundSystem.tap(); showScreen('menu'); });
+  document.getElementById('btn-map-settings').addEventListener('click', () => { SoundSystem.tap(); showScreen('settings'); });
+  document.getElementById('btn-howto-back').addEventListener('click', () => { SoundSystem.tap(); showScreen('menu'); });
+  document.getElementById('btn-intro-back').addEventListener('click', () => { SoundSystem.tap(); showScreen('map'); });
+  document.getElementById('btn-start-level').addEventListener('click', () => { SoundSystem.tap(); if (game.level) startLevel(game.level.id); });
+
+  let pausedBeforeSettings = false;
+  document.getElementById('btn-pause-settings').addEventListener('click', () => {
+    SoundSystem.tap();
+    pausedBeforeSettings = true;
+    showScreen('settings');
+  });
+
+  document.getElementById('btn-settings-back').addEventListener('click', () => {
+    SoundSystem.tap();
+    if (pausedBeforeSettings && game.level && !game.finished) {
+      pausedBeforeSettings = false;
+      showScreen('play');
+      resizeCanvas();
+      updatePromptDisplay(false);
+      document.getElementById('overlay-pause').classList.add('open');
+    } else {
+      showScreen(game.prevScreen === 'map' ? 'map' : 'menu');
+    }
+  });
+
+  // Gameplay HUD & Overlays
+  document.getElementById('btn-pause').addEventListener('click', () => { SoundSystem.tap(); setPaused(true); });
+  document.getElementById('btn-mute-quick').addEventListener('click', () => {
+    const m = SoundSystem.toggleMute();
+    document.getElementById('btn-mute-quick').textContent = m ? '🔇' : '🔊';
+  });
+  document.getElementById('btn-resume').addEventListener('click', () => { SoundSystem.tap(); setPaused(false); });
+  document.getElementById('btn-pause-restart').addEventListener('click', () => { SoundSystem.tap(); if (game.level) startLevel(game.level.id); });
+  document.getElementById('btn-pause-map').addEventListener('click', () => { SoundSystem.tap(); pausedBeforeSettings = false; showScreen('map'); });
+  document.getElementById('btn-next-level').addEventListener('click', () => {
+    SoundSystem.tap();
+    if (game.level && game.level.id < 100) openLevelIntro(game.level.id + 1);
+  });
+  document.getElementById('btn-complete-retry').addEventListener('click', () => { SoundSystem.tap(); if (game.level) startLevel(game.level.id); });
+  document.getElementById('btn-complete-map').addEventListener('click', () => { SoundSystem.tap(); showScreen('map'); });
+  document.getElementById('btn-over-retry').addEventListener('click', () => { SoundSystem.tap(); if (game.level) startLevel(game.level.id); });
+  document.getElementById('btn-over-map').addEventListener('click', () => { SoundSystem.tap(); showScreen('map'); });
+  document.getElementById('btn-final-map').addEventListener('click', () => { SoundSystem.tap(); showScreen('map'); });
+  document.getElementById('btn-final-menu').addEventListener('click', () => { SoundSystem.tap(); showScreen('menu'); });
+
+  // Settings listeners
+  document.getElementById('set-sfx-vol').addEventListener('input', (e) => {
+    saveData.settings.sfxVol = Number(e.target.value);
+    document.getElementById('set-sfx-vol-lbl').textContent = `${saveData.settings.sfxVol}%`;
+    persistSave();
+  });
+  document.getElementById('set-sfx-toggle').addEventListener('click', () => {
+    saveData.settings.sfxOn = !saveData.settings.sfxOn;
+    persistSave();
+    SoundSystem.tap();
+    renderSettings();
+  });
+  document.getElementById('set-music-vol').addEventListener('input', (e) => {
+    saveData.settings.musicVol = Number(e.target.value);
+    document.getElementById('set-music-vol-lbl').textContent = `${saveData.settings.musicVol}%`;
+    persistSave();
+    SoundSystem.syncMusic();
+  });
+  document.getElementById('set-music-toggle').addEventListener('click', () => {
+    saveData.settings.musicOn = !saveData.settings.musicOn;
+    persistSave();
+    SoundSystem.tap();
+    SoundSystem.syncMusic();
+    renderSettings();
+  });
+  document.getElementById('set-lang-en').addEventListener('click', () => {
+    saveData.settings.lang = 'en';
+    persistSave();
+    SoundSystem.tap();
+    renderSettings();
+  });
+  document.getElementById('set-lang-hi').addEventListener('click', () => {
+    saveData.settings.lang = 'hi';
+    persistSave();
+    SoundSystem.tap();
+    renderSettings();
+  });
+  document.getElementById('set-hi-inscript').addEventListener('click', () => {
+    saveData.settings.hindiLayout = 'inscript';
+    persistSave();
+    SoundSystem.tap();
+    renderSettings();
+  });
+  document.getElementById('set-hi-remington').addEventListener('click', () => {
+    saveData.settings.hindiLayout = 'remington';
+    persistSave();
+    SoundSystem.tap();
+    renderSettings();
+  });
+  document.getElementById('set-kb-toggle').addEventListener('click', () => {
+    saveData.settings.showKeyboard = !saveData.settings.showKeyboard;
+    persistSave();
+    SoundSystem.tap();
+    renderSettings();
+  });
+  document.getElementById('set-shake-toggle').addEventListener('click', () => {
+    saveData.settings.shake = !saveData.settings.shake;
+    persistSave();
+    SoundSystem.tap();
+    renderSettings();
+  });
+  document.querySelectorAll('[data-diff]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      saveData.settings.difficulty = btn.getAttribute('data-diff');
+      persistSave();
+      SoundSystem.tap();
+      renderSettings();
+    });
+  });
+
+  document.getElementById('btn-reset-ask').addEventListener('click', () => {
+    SoundSystem.tap();
+    document.getElementById('reset-confirm-panel').style.display = 'block';
+    document.getElementById('reset-done-msg').style.display = 'none';
+  });
+  document.getElementById('btn-reset-no').addEventListener('click', () => {
+    SoundSystem.tap();
+    document.getElementById('reset-confirm-panel').style.display = 'none';
+  });
+  document.getElementById('btn-reset-yes').addEventListener('click', () => {
+    SoundSystem.tap();
+    saveData.progress = { en: {}, hi: {} };
+    persistSave();
+    document.getElementById('reset-confirm-panel').style.display = 'none';
+    document.getElementById('reset-done-msg').style.display = 'block';
+  });
+
+  // Boot Main Menu
+  renderMainMenu();
+})();
+</script>
+</body>
+</html>

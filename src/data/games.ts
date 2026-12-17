@@ -24,4 +24,9 @@ export const GAMES: GameItem[] = [
     description: 'Type fast, defeat the monsters',
     file: '/games/jeeba-math.html',
   },
+  {
+    name: 'Jeeba Typing',
+    description: '100 levels, English & Hindi touch typing',
+    file: '/games/jeeba-typing.html',
+  },
 ];

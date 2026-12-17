@@ -1,0 +1,305 @@
+JEEBA TYPING: AI STUDIO PROMPT
+
+Build a complete browser game called "Jeeba Typing" and add it to my existing website's Games section. Read this whole brief first, then build everything in one go. Do not ask me questions; where something is not specified, make a sensible choice that fits the rest of this brief.
+
+==================================================
+1. CONTEXT: MY EXISTING SITE
+==================================================
+
+- Site: blankjeeba.com (React + Vite, hosted on GitHub Pages, repo blankjeeba/Public-). It is a static site: no backend, no login, no API keys.
+- A Games page already exists at /games (source list in src/data/games.ts, game files in public/games). It already has two cards: "Jeeba Jeopardy L33" and "Jeeba Math".
+- Add a third card named "Jeeba Typing" to the Games page, in the same style as the existing cards. Clicking it opens the game the same way Jeeba Math is opened (same iframe or page integration pattern). Reuse that pattern; do not change the two existing games.
+- Build the game as a single self-contained HTML file (HTML + CSS + JavaScript inline, no external libraries, no external images, fonts, or sounds). Put it in public/games like the others.
+- Do not break anything else on the site. Keep the existing site design, header and footer behaviour unchanged.
+
+==================================================
+2. AUDIENCE AND FEEL
+==================================================
+
+- Players are adults (18+) but the look and feel is colourful, fun, cartoon style, like Jeeba Math.
+- Goal: after finishing all 100 levels, the player becomes a confident touch typist.
+- Laptop with a physical keyboard only. No on-screen keypad is needed for input (a visual on-screen keyboard guide is a separate optional aid, see Settings).
+- Hero character: Jeeba, a cartoon hero wearing a cape (draw him with simple SVG or CSS shapes). Jeeba appears as the hero in some levels (Monster Fight, Ninja, Boss levels, final level). In other levels the game's own character or object is the star.
+- Everything in the interface is in English.
+
+==================================================
+3. LANGUAGES AND KEYBOARDS
+==================================================
+
+- Typing languages: English (default) and Hindi, switchable in Settings at any time.
+- Hindi supports two layouts, selectable in Settings: Inscript and Remington Gail. Show the correct Devanagari characters for the chosen layout and detect keys using event.key (and event.code where needed).
+- The same 100 levels are used for Hindi. Only the characters and word lists change: the level's skill focus is mapped to the matching keys of the chosen layout (home row, top row, and so on). Provide good, simple Hindi word and sentence lists. If a level's focus (for example symbols) has no direct Hindi equivalent, use the closest equivalent set of Hindi characters and matras for that level.
+- Remind the player once, with a small note, that the Hindi layout must match their system keyboard setting.
+
+==================================================
+4. CORE RULES
+==================================================
+
+- All 100 levels are unlocked from the start. The player can open any level from the level map.
+- Each level has 3 health (hearts). Every wrong keystroke or wrong word costs 1 health, with a shake animation and an error sound. At 0 health: Game Over screen with Retry and Back to Map.
+- Stars (1 to 3) are awarded on accuracy and speed (WPM) together. Use a clear formula, for example: 1 star = level completed; 2 stars = accuracy at least 90% and WPM at or above the level's target; 3 stars = accuracy at least 97% and WPM at or above 1.3 times the level's target. Target WPM rises gradually from about 8 WPM in level 1 to about 45 WPM at level 100 (Hindi targets are slightly lower). Show accuracy %, WPM, and stars on the Level Complete screen.
+- Progress is saved in the browser (localStorage): stars per level, best WPM and accuracy per level, total stars, and all settings. Wrap storage in try/catch.
+- A level lasts about 30 to 90 seconds (one round of roughly 15 to 40 items, more in later levels). Level Complete shows a celebration animation and fanfare.
+- Keyboard shortcuts: Esc = pause menu (Resume, Restart, Settings, Back to Map).
+
+==================================================
+5. SKILL PROGRESSION ACROSS THE 100 LEVELS
+==================================================
+
+Levels teach typing in this order, and every level shows a short "Today's keys" hint at the start:
+
+1. Home row (A S D F J K L ;), with finger guidance
+2. Top row
+3. Bottom row
+4. Full alphabet, short words
+5. Capital letters and Shift
+6. Numbers row and symbols
+7. Common words and short phrases
+8. Full sentences with punctuation
+9. Long sentences and paragraphs
+10. Mixed speed and accuracy challenges
+
+==================================================
+6. THE 10 WORLDS (10 LEVELS EACH)
+==================================================
+
+Each World has its own colour theme, background art (CSS or SVG), music loop, and a boss level as the 10th level. Within a world, the 10 levels use that world's main style, but each level changes theme details, speed, content and animations so no two levels look or feel identical.
+
+World 1 (levels 1-10): Home Row Garden. Main style: Letter Garden (type letters to grow and bloom flowers). Skill focus: home row.
+World 2 (levels 11-20): Fruit Catch. Main style: fruit falls, type the letter to drop it in the basket. Skill focus: top row.
+World 3 (levels 21-30): Meteor Rush. Main style: words fall from the sky, blast them. Skill focus: bottom row and full alphabet.
+World 4 (levels 31-40): Jeeba Monster Fight. Main style: Jeeba attacks monsters when words are typed. Skill focus: short words, Shift.
+World 5 (levels 41-50): Turbo Racing. Main style: car speeds up with each correct word. Skill focus: common words.
+World 6 (levels 51-60): Bank Heist. Main style: crack locks and safes by typing codes. Skill focus: numbers and symbols.
+World 7 (levels 61-70): Ninja Slash. Main style: words fly in the air, type to slice. Skill focus: phrases.
+World 8 (levels 71-80): Space Defender. Main style: defend the ship from incoming words. Skill focus: full sentences.
+World 9 (levels 81-90): Treasure Maze. Main style: move through a maze by typing lines and paragraphs. Skill focus: punctuation, long text.
+World 10 (levels 91-100): Typing Master. Main style: mixed styles, final bosses. Skill focus: speed plus accuracy.
+
+==================================================
+7. STYLE CATALOG (ABOUT 20 STYLES, REUSED WITH DIFFERENT LOOKS)
+==================================================
+
+Implement these as reusable game "engines" that take parameters (theme, colours, background, sprites, speed, word list, sound pack):
+
+1. Falling Words
+2. Fruit Catch
+3. Racing
+4. Monster Fight
+5. Ninja Slash
+6. Space Defender
+7. Bubble Pop
+8. Balloon Pop
+9. Rocket Launch
+10. Bridge Builder
+11. Treasure Hunt
+12. Bank Heist / Lock Breaker
+13. Zombie Run
+14. Underwater Dive
+15. Candy Match (type to clear candies)
+16. Boss Battle
+17. Cooking Rush (type ingredients to complete orders)
+18. Train Dash
+19. Ghost Hunt
+20. Letter Garden
+
+A style may repeat many times across the 100 levels (for example Falling Words 4 times), but EACH REPEAT MUST HAVE A DIFFERENT theme, background, animation, colour palette, sound pack, speed and word content. Examples: Falling Words can appear as Meteor Rush (space), Rain of Fire (volcano), Snowfall (ice, numbers and symbols) and Lightning Storm (storm, long words).
+
+==================================================
+8. LEVEL LIST (USE THIS AS THE EXACT PLAN)
+==================================================
+
+Build a data array of 100 level definitions with: id, world, name, style, theme, skill focus, content type, item count, speed, target WPM, sound pack. Use this plan:
+
+--- World 1: Home Row Garden (1 to 10) ---
+1. Seed Time (Letter Garden, letters F and J)
+2. Sprouts (Letter Garden, D and K)
+3. First Bloom (Letter Garden, S and L)
+4. Sunny Patch (Letter Garden, A and ;)
+5. Rain Dance (Bubble Pop, whole home row letters)
+6. Butterfly Catch (Balloon Pop, home row, random order)
+7. Bee Buzz (Falling Words, home row 2-letter combos)
+8. Garden Race (Racing, home row 3-letter words)
+9. Harvest Day (Fruit Catch, home row words: sad, lad, ask, flask)
+10. BOSS: Weed Monster (Boss Battle, home row words)
+
+--- World 2: Fruit Catch (11 to 20) ---
+11. Apple Orchard (Fruit Catch, Q W E R T)
+12. Banana Bunch (Fruit Catch, Y U I O P)
+13. Berry Rush (Fruit Catch, full top row)
+14. Juice Bar (Cooking Rush, top row words: type, power)
+15. Jungle Fruits (Treasure Hunt, top row words)
+16. Lemon Splash (Bubble Pop, top plus home row)
+17. Mango Express (Train Dash, top plus home row words)
+18. Cherry Pop (Balloon Pop, mixed letters)
+19. Orchard Night (Ghost Hunt, words from top and home rows)
+20. BOSS: Giant Watermelon (Boss Battle)
+
+--- World 3: Meteor Rush (21 to 30) ---
+21. Space Rookie (Falling Words, Z X C V B)
+22. Asteroid Belt (Falling Words, N M , .)
+23. Comet Trail (Falling Words, full bottom row)
+24. Rocket Fuel (Rocket Launch, all letters, short words)
+25. Deep Space (Space Defender, 4-letter words)
+26. Moon Base (Bridge Builder, 4 to 5 letter words)
+27. Rain of Fire (Falling Words, volcano theme, 5-letter words)
+28. Alien Signal (Ghost Hunt, alien theme, mixed words)
+29. Black Hole (Falling Words, accelerating speed)
+30. BOSS: Mothership (Boss Battle)
+
+--- World 4: Jeeba Monster Fight (31 to 40) ---
+31. Slime Time (Monster Fight, Jeeba sword, short words)
+32. Robot Rumble (Monster Fight, robot, words with Shift capitals)
+33. Alien Attack (Monster Fight, laser gun)
+34. Ghost Town (Ghost Hunt, Jeeba with lantern)
+35. Dragon's Den (Monster Fight, fire dragon, 5-letter words)
+36. Zombie Run (Zombie Run, Jeeba runs and types to jump)
+37. Boxing Ring (Monster Fight, boxing gloves, capital-letter words)
+38. Magic Tower (Monster Fight, magic staff, long words)
+39. Monster Parade (mixed monsters, quick words)
+40. BOSS: Dragon King (Boss Battle, Jeeba vs Dragon King)
+
+--- World 5: Turbo Racing (41 to 50) ---
+41. Start Your Engine (Racing, common 3 to 4 letter words)
+42. City Sprint (Racing, night city)
+43. Desert Drift (Racing, desert theme)
+44. Mountain Pass (Racing, 5-letter words)
+45. Train Dash (Train Dash, two-word phrases)
+46. Snow Rally (Racing, snow theme)
+47. Rocket Sled (Rocket Launch, phrases)
+48. Water Jet (Underwater Dive, speedboat theme)
+49. Highway Chase (Racing, police chase, mixed words)
+50. BOSS: Grand Prix Final (Racing boss race)
+
+--- World 6: Bank Heist (51 to 60), numbers and symbols ---
+51. Lock Picker (Bank Heist, digits 1 to 5)
+52. Safe Cracker (Bank Heist, digits 6 to 0)
+53. Vault Door (Bank Heist, number sequences)
+54. Laser Grid (Lock Breaker, symbols ! @ #)
+55. Snowfall (Falling Words, ice theme, numbers plus symbols)
+56. Money Train (Train Dash, $ % & *)
+57. Alarm Rush (Bank Heist, mixed numbers and letters)
+58. Candy Vault (Candy Match, symbols and words)
+59. Getaway Car (Racing, codes like AB-12#)
+60. BOSS: Master Vault (Boss Battle, code cracking)
+
+--- World 7: Ninja Slash (61 to 70) ---
+61. Dojo Basics (Ninja Slash, 2-word phrases)
+62. Bamboo Forest (Ninja Slash, nature words)
+63. Shuriken Storm (Ninja Slash, fast short phrases)
+64. Night Raid (Ninja Slash, dark theme)
+65. Fire Dojo (Ninja Slash, fire theme, capitals)
+66. Underwater Dive (Underwater Dive, phrases with punctuation)
+67. Mountain Temple (Bridge Builder, phrases)
+68. Samurai Duel (Boss Battle style, medium phrases)
+69. Lightning Storm (Falling Words, storm theme, long words)
+70. BOSS: Shadow Master (Ninja boss, Jeeba)
+
+--- World 8: Space Defender (71 to 80) ---
+71. Defense Grid (Space Defender, simple sentences)
+72. Laser Wall (Space Defender, 5 to 8 word sentences)
+73. Asteroid Field (Falling Words, sentences)
+74. Planet Rescue (Rocket Launch, sentences with commas)
+75. Alien Invasion (Space Defender, sentences with full stops and capitals)
+76. Star Gate (Bubble Pop, sentences)
+77. Galaxy Cooking (Cooking Rush, recipe sentences)
+78. Ghost Ship (Ghost Hunt, sentences)
+79. Warp Speed (Space Defender, high speed)
+80. BOSS: Death Star Core (Boss Battle, long sentences)
+
+--- World 9: Treasure Maze (81 to 90) ---
+81. Maze Entrance (Treasure Hunt, 2 lines)
+82. Jungle Maze (Treasure Hunt, quotes and apostrophes)
+83. Pyramid Run (Treasure Hunt, commas and colons)
+84. Ice Cave (Bridge Builder, mixed paragraphs)
+85. Pirate Cove (Underwater Dive, pirate paragraphs)
+86. Haunted Mansion (Ghost Hunt, 3-line paragraphs)
+87. Candy Castle (Candy Match, paragraphs)
+88. Sky Bridge (Bridge Builder, long lines)
+89. Dragon Maze (Monster Fight, Jeeba, paragraphs)
+90. BOSS: Maze Guardian (Boss Battle, full paragraph)
+
+--- World 10: Typing Master (91 to 100) ---
+91. Speed Test I (Falling Words, mixed)
+92. Accuracy Test (Lock Breaker, zero mistakes allowed in each word)
+93. Combo Run (Racing, long combos)
+94. Ninja Master (Ninja Slash, hard)
+95. Boss Rush I (3 mini-bosses in a row)
+96. Space Master (Space Defender, hard)
+97. Boss Rush II (Jeeba vs monsters from all worlds)
+98. Marathon (long paragraph, steady pace)
+99. Speed Test II (Falling Words, maximum speed)
+100. FINAL BOSS: Typing Master (Jeeba vs Typing Master, mixed content, 3 phases)
+
+After level 100 is cleared, show a big celebration screen "You are a Typing Master!" with confetti and fanfare. (No certificate.)
+
+==================================================
+9. CONTENT
+==================================================
+
+- Embed word lists in the file: English (by length 2 to 8 letters, common words, easy to type), Hindi (matching lists per layout), sentence lists, paragraph lists, and number/symbol code generators.
+- For Hindi, build the content so each level's focus keys are covered. Keep words common and family-friendly. All content must be suitable for all ages.
+- Randomise items each attempt, but keep difficulty consistent per level.
+
+==================================================
+10. SOUND (VERY IMPORTANT)
+==================================================
+
+- All sound must be generated with the Web Audio API (no audio files). Create a sound-pack system: each style/world has its own pack with its own correct-key sound, wrong-key sound, hit/blast, whoosh, engine, coin, laser, boss roar, level-clear fanfare, game-over sound.
+- Sound effects must be LOUD, punchy, energetic and entertaining. Default SFX volume high (around 85%). Music is a light, upbeat loop per world, quieter than SFX.
+- Start audio only after the first user click (browser rule). Handle the paused/mute state properly.
+- Add satisfying feedback: key press pop, combo streak sounds that rise in pitch, screen shake on mistakes, particle bursts on hits.
+
+==================================================
+11. ANIMATIONS AND VISUALS
+==================================================
+
+- Colourful cartoon art using inline SVG, CSS and canvas only. Every world has a unique palette and backgrounds with parallax or moving layers.
+- Animations: correct-key sparkle, combo streak counter (x2, x3, ...), screen shake on error, heart-loss animation, boss health bars, Level Complete star animation (stars pop one by one with sound), and confetti on world completion.
+- Smooth 60 FPS using requestAnimationFrame. Game must look good on a laptop screen (about 1366x768 and up) and remain usable in smaller windows.
+- Jeeba: cartoon hero with a cape, with idle, attack and hurt animations. Use him in the Monster Fight, Ninja boss and final levels, and in the main menu and level map.
+
+==================================================
+12. SCREENS
+==================================================
+
+1. Main Menu: logo "Jeeba Typing", Jeeba character, Play, Settings, How to Play, total stars, a world progress summary.
+2. Level Map: 10 worlds as colourful cards or a scrolling map; inside a world, 10 level nodes showing stars earned. All levels clickable.
+3. Level Intro: level name, style, "Today's keys" hint, target WPM, Start button.
+4. Gameplay HUD: hearts, timer or progress bar, live WPM, accuracy, combo, pause button.
+5. Pause menu, Level Complete, Game Over, Final Celebration.
+6. Settings (see below).
+7. How to Play: short instructions, finger placement guide, tips.
+
+==================================================
+13. SETTINGS
+==================================================
+
+- Sound effects ON/OFF and volume slider
+- Music ON/OFF and volume slider
+- Typing language: English / Hindi
+- Hindi keyboard layout: Inscript / Remington Gail
+- Hero choice (Jeeba default) and weapon/attack style for Jeeba levels (sword default, plus magic staff, laser gun, boxing gloves)
+- On-screen keyboard guide: show / hide (highlights the next key and the correct finger)
+- Difficulty: Easy / Normal / Hard (changes word speed and target WPM, default Normal)
+- Screen shake ON/OFF
+- Reset all progress (with confirmation inside the game's own UI, do not use confirm())
+- Settings are saved in localStorage and applied immediately.
+
+==================================================
+14. TECHNICAL RULES
+==================================================
+
+- One self-contained HTML file, plain JavaScript, no frameworks, no external requests.
+- Do not use alert(), confirm() or prompt().
+- Handle keyboard focus properly: the game captures key presses while playing; prevent page scroll on Space and arrow keys during gameplay; ignore modifier combos like Ctrl+R.
+- Clean, organised, commented code: separate sections for data (levels, word lists), engines (one per style), audio, UI and storage, so I can add or edit levels later.
+- Test every level definition loads, every style engine runs, English and Hindi both work, both Hindi layouts map correctly, and localStorage save and reset work.
+
+==================================================
+15. DELIVERABLES
+==================================================
+
+1. The game file in public/games.
+2. The updated src/data/games.ts with the new card "Jeeba Typing", same format as the other two, on the Games page.
+3. A short summary of what you built and anything I need to do (for example, push to GitHub).
