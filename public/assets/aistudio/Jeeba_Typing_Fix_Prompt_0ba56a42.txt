@@ -1,0 +1,89 @@
+JEEBA TYPING: FIX AND UPGRADE PROMPT
+
+The game "Jeeba Typing" is already built and live at blankjeeba.com/games. I tested it and it works, but it looks plain, wastes screen space, and the sound is weak. DO NOT rebuild from scratch. Improve the existing game and website integration. Keep the 100-level plan, worlds, settings, Hindi/English support and the localStorage keys unchanged, so players' saved progress is not lost. Do not touch the other two games (Jeeba Jeopardy L33, Jeeba Math). Do not ask me questions; make sensible choices.
+
+Read the whole brief, then apply all changes in one go.
+
+==================================================
+1. FULL-SCREEN GAME LAYOUT (BIGGEST PROBLEM)
+==================================================
+
+Right now the page shows: site header, then a "Back to games" row, then the game's own HUD, then a tall virtual keyboard that is cut off at the bottom. The real game gets very little space and the player has to scroll.
+
+Fix:
+- When Jeeba Typing is open, the game must fill the entire browser window (100vw x 100dvh), with NO page scrolling at any laptop size (test 1366x768, 1536x864, 1920x1080).
+- Hide the website's normal header, footer and the "Back to games" text row while the game is open.
+- Replace "Back to games" with a small round icon button (home/arrow icon, about 40px) floating in the top-left corner, with a tooltip "Back to games". It goes back to /games. Make sure it does not overlap the hearts or HUD.
+- The game's own HUD (hearts, level, progress bar, WPM, accuracy, combo, pause, sound) becomes one slim bar at the top (about 48 to 56px tall). Everything else is the play area.
+- The play area uses all the remaining height. The typing input line sits at the bottom of the play area (one compact strip), not in a separate big box.
+- Add a small fullscreen toggle button (F11-style) in the HUD.
+- Everything must scale with the window (use flex, vh/vw and clamp()). No fixed pixel heights that cause empty bands or overflow.
+
+==================================================
+2. VIRTUAL KEYBOARD
+==================================================
+
+- The on-screen keyboard is OFF by default for all levels.
+- Exception: in World 1, World 2 and World 3 (levels 1 to 30) it is ON by default, because those are beginner levels.
+- The player's own setting always wins: if the player turns it on or off in Settings, remember that choice (localStorage) and use it everywhere.
+- When it is ON, make it compact: a slim keyboard at the bottom (max about 22% of screen height), the full 4 rows fully visible (never cut off), the next key glowing, and the correct finger highlighted. It must not push the game out of view; the play area shrinks to fit it.
+- Add a quick toggle key: press F2 (or Tab) to show or hide it during play, and also a small keyboard icon in the HUD.
+
+==================================================
+3. SOUND FIX (SOUND IS NOT CLEARLY HEARD)
+==================================================
+
+- Create or resume the Web Audio AudioContext on the first user click or key press. Show a friendly "Click or press any key to start sound" overlay on the Main Menu if audio is still locked.
+- Show a clear speaker icon in the HUD (ON, OFF, volume).
+- Add a master gain stage plus a DynamicsCompressor and a limiter, so effects are LOUD and punchy without distortion. Default SFX volume 90%, music 35%.
+- Make sure EVERY event has a clear sound: correct key (short pop that rises in pitch with combo), wrong key (buzzer thud), word complete (whoosh or laser), blast and explosion (deep boom plus crackle), combo milestone (x5, x10: power-up jingle), heart lost (sad drop), level complete (fanfare), star pop (rising chime for each star), game over, boss roar, button hover and click.
+- Each style has its own sound pack, as in the original brief.
+- Test in Chrome and Edge on Windows. Add a "Test sound" button in Settings that plays a sample effect so the player can check the volume.
+
+==================================================
+4. MAKE THE GAME FEEL ALIVE (MAIN QUALITY UPGRADE)
+==================================================
+
+Right now level 22 shows only one plain blue circle falling in an empty sky. That feels boring. Redesign the visuals using inspiration from four famous typing sites and mix them:
+
+- ZType: ships and lasers. When you complete a word, a laser beam shoots from the ship to the word and it explodes with particles, shockwave and screen flash. Typed letters of the current word turn a bright colour as you type.
+- Nitro Type / TypeRacer: racing lanes. A car on a road with a speedometer, boost flames and AI rival cars (ghost racers) beside you, with positions (1st, 2nd, 3rd) shown on screen. Your car boosts forward with each correct word.
+- TypingClub: clean, friendly lesson look. Clear "next key" highlight, cheerful star pop-ups, progress bar, and short encouraging messages ("Nice!", "Great rhythm!", "Perfect!").
+- Monkeytype: a clean, minimal typing line with a smooth caret, live accuracy and WPM numbers, and no clutter around the text.
+
+General visual rules (VERY COLOURFUL, cartoon style):
+- Every world has a bold, bright palette and an animated background with 3 to 4 parallax layers (stars, clouds, hills, buildings, bubbles, snow, etc.) that move slowly.
+- Replace plain circles with proper game objects: words appear inside glowing bubbles, meteors, fruits, balloons, ghosts, monsters, rockets, locks or cars with a visible trail. A falling item always shows the whole word or letter large and readable (bold, large font, high contrast).
+- Show several objects on screen at once, not just one (about 2 to 5 depending on level speed).
+- Every correct key: sparkle at the letter, small pop animation, the typed part of the word changes colour.
+- Word complete: blast with at least 20 to 40 particles, ring shockwave, brief screen flash, floating "+10" score text, and a combo counter that pops bigger as it grows (x2, x3, x5, x10 with fire effect).
+- Wrong key: item and screen shake, red flash on the heart, heart breaks with an animation and sound.
+- Level start: 3-2-1-GO countdown with big animated numbers. Level complete: stars pop one by one with sound, confetti, Jeeba celebration. Boss levels: large boss with a health bar, hit flashes, and a dramatic entrance.
+- Ambient life: small animated creatures or decorations in every level (birds, fish, clouds, sparkles, fireflies, planets) so the screen is never empty.
+- Keep it smooth at 60 FPS with requestAnimationFrame. Pool particles to avoid lag. Add a Settings option "Reduce effects" for slower laptops.
+
+Apply this to every style engine and give each of the 100 levels a different look (colours, background, objects, effects), following the original level plan. Make the very first look of each World clearly different from the previous World.
+
+==================================================
+5. IMPROVE JEEBA THE CHARACTER
+==================================================
+
+Jeeba is visible but looks basic. Redraw him (SVG or CSS) as a polished, friendly cartoon hero:
+- Bigger, expressive face (big eyes, smile), cape that flutters, a colourful outfit, and a simple outline for a clean cartoon look.
+- Animations: idle breathing and blinking, run, attack (for each weapon: sword, magic staff, laser gun, boxing gloves), hurt (shake, red flash), celebrate (jump with stars) and sad (when game over).
+- Jeeba appears as the hero in Monster Fight, Ninja, boss, final levels, Main Menu and Level Map.
+- In all other levels, show a small Jeeba companion in a corner of the play area that reacts: cheers when you build a combo, winces when you make a mistake, dances when you finish a level.
+
+==================================================
+6. CHECKLIST (TEST BEFORE FINISHING)
+==================================================
+
+1. The game fits fully inside the window with no scrolling at 1366x768 and 1920x1080.
+2. Site header, footer and "Back to games" text row are hidden while playing; the small back icon works.
+3. Virtual keyboard: default OFF for levels 31 to 100 and ON for levels 1 to 30; user's choice is saved and respected; the keyboard is never cut off.
+4. Sound: key sounds, blast, combo, heart-loss, level-complete all play loudly and clearly after the first click or key press; Settings volume sliders work; "Test sound" works.
+5. Test at least levels 1, 11, 22, 31, 41, 51, 61, 71, 81, 91 and 100 for visuals, blasts, sound and Jeeba animations.
+6. English and Hindi (Inscript and Remington Gail) still work; progress and settings in localStorage are not erased.
+7. Nothing on the rest of the website is broken.
+
+When done, give me a short summary of what changed and anything I need to do to publish it (for example pushing to GitHub).

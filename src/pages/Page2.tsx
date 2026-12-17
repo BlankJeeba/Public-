@@ -63,6 +63,8 @@ export default function Page2() {
     }
   }, [disconnectObserver, syncIframeHeight]);
 
+  const isImmersiveGame = activeGame?.file === '/games/jeeba-typing.html';
+
   useEffect(() => {
     if (!activeGame) {
       disconnectObserver();
@@ -71,6 +73,27 @@ export default function Page2() {
 
     window.scrollTo({ top: 0, behavior: 'auto' });
     setIframeHeight(Math.max(window.innerHeight - 72, 560));
+
+    if (isImmersiveGame) {
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      const handleIframeMessage = (event: MessageEvent) => {
+        if (
+          event.origin === window.location.origin &&
+          event.data &&
+          typeof event.data === 'object' &&
+          (event.data as { type?: string }).type === 'jeeba-back-to-games'
+        ) {
+          setActiveGame(null);
+        }
+      };
+      window.addEventListener('message', handleIframeMessage);
+      return () => {
+        document.body.style.overflow = prevOverflow;
+        window.removeEventListener('message', handleIframeMessage);
+        disconnectObserver();
+      };
+    }
 
     const handleWindowResize = () => {
       syncIframeHeight();
@@ -94,7 +117,7 @@ export default function Page2() {
       window.removeEventListener('message', handleIframeMessage);
       disconnectObserver();
     };
-  }, [activeGame, disconnectObserver, syncIframeHeight]);
+  }, [activeGame, isImmersiveGame, disconnectObserver, syncIframeHeight]);
 
   return (
     <>
@@ -105,7 +128,18 @@ export default function Page2() {
         canonicalBasePath="/games"
       />
 
-      {activeGame ? (
+      {activeGame && isImmersiveGame ? (
+        <div className="fixed inset-0 z-[70] h-[100dvh] w-[100vw] overflow-hidden bg-[#0A0C14]">
+          <iframe
+            ref={iframeRef}
+            key={activeGame.file}
+            src={activeGame.file}
+            title={activeGame.name}
+            allow="fullscreen"
+            className="block h-full w-full border-0 bg-[#0A0C14]"
+          />
+        </div>
+      ) : activeGame ? (
         <div className="flex min-h-[calc(100dvh-1px)] w-full flex-col bg-[#F8FAFC] dark:bg-[#0A0C14]">
           {/* Compact top controls above the embedded game */}
           <div className="border-b border-slate-900/10 bg-[#F8FAFC]/95 px-4 py-3 dark:border-white/[0.08] dark:bg-[#0A0C14]/95 sm:px-6">
